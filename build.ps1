@@ -8,7 +8,7 @@ $common=@('/nologo','/noconfig','/nostdlib+','/optimize+','/debug-','/codepage:6
 foreach($name in @('mscorlib','System','System.Core','System.Web.Extensions','System.Drawing','System.Windows.Forms')){
   $common+="/reference:$fx\$name.dll"
 }
-foreach($file in @('Panel','Full','Bar','Percent','Duration','Unavailable')){
+foreach($file in @('Panel','Full','Bar','Percent','Duration','Unavailable','ResetBadge')){
   $common+="/resource:assets\$file.png,$file.png"
 }
 $common+='/win32manifest:app.manifest'
@@ -28,8 +28,8 @@ if($Live){ $suites+='ReadLive' }
 if($WindowTest){ $suites+='WindowTest' }
 if($BlackTest){ $suites+='BlackWindow' }
 if($suites.Count -eq 0){
-    Invoke-WidgetCompilation -Entry Program -OutputFile 'CodexWeeklyWidget.Time.exe' -Type 'winexe'
-    Write-Output 'Built CodexWeeklyWidget.Time.exe'
+    Invoke-WidgetCompilation -Entry Program -OutputFile 'CodexWeeklyWidget.Resets.exe' -Type 'winexe'
+    Write-Output 'Built CodexWeeklyWidget.Resets.exe'
 }
 if($suites.Count -gt 0){
     $temp=Join-Path ([System.IO.Path]::GetTempPath()) ('CodexWeeklyWidget-Tests-'+[Guid]::NewGuid().ToString('N'))

@@ -17,13 +17,15 @@ namespace CodexWeeklyWidget
         public readonly State Status;
         public readonly int? Remaining;
         public readonly DateTimeOffset? Reset;
+        public readonly long? AvailableResets;
         public readonly DateTimeOffset Checked;
 
-        private Quota(State status, int? remaining, DateTimeOffset? reset, DateTimeOffset now)
+        private Quota(State status, int? remaining, DateTimeOffset? reset, DateTimeOffset now, long? availableResets = null)
         {
             Status = status;
             Remaining = remaining;
             Reset = reset;
+            AvailableResets = availableResets >= 0 ? availableResets : null;
             Checked = now;
         }
 
@@ -33,18 +35,21 @@ namespace CodexWeeklyWidget
         }
 
         // All reported windows are checked against the server's own duration and deadline.
-        public static Quota FromServer(int used, long? seconds, DateTimeOffset now)
+        public static Quota FromServer(int used, long? seconds, DateTimeOffset now, long? availableResets = null)
         {
             int left = (int)Math.Max(0L, Math.Min(100L, 100L - used));
             if (!seconds.HasValue)
-                return new Quota(State.NoReset, left, null, now);
+                return new Quota(State.NoReset, left, null, now, availableResets);
             DateTimeOffset target;
             try { target = DateTimeOffset.FromUnixTimeSeconds(seconds.Value); }
             catch (ArgumentOutOfRangeException) { return Empty(State.BadResponse, now); }
             if (target <= now) return Empty(State.ResetDue, now);
             if (target > now.AddMinutes(WeeklyMinutes + 5)) return Empty(State.BadResponse, now);
-            return new Quota(State.Available, left, target, now);
+            return new Quota(State.Available, left, target, now, availableResets);
         }
+
+        public string ResetCountText => "사용 가능한 초기화  " + (AvailableResets.HasValue
+            ? AvailableResets.Value.ToString(CultureInfo.InvariantCulture) + "회" : "확인 불가");
 
         public Quota Current(DateTimeOffset now)
         {
@@ -166,6 +171,9 @@ namespace CodexWeeklyWidget
             if (bucket == null || (id != null && !Object.Equals(id, "codex")))
                 return Quota.Empty(State.NoWeeklyLimit, now);
 
+            // The service can truncate or omit individual credits. Only the
+            // account-level availableCount represents the number of earned resets.
+            var availableResets = Number(Value(Map(result, "rateLimitResetCredits"), "availableCount"));
             Quota selected = null;
             foreach (string key in new[] { "primary", "secondary" })
             {
@@ -177,7 +185,7 @@ namespace CodexWeeklyWidget
                 if (!used.HasValue || used < Int32.MinValue || used > Int32.MaxValue ||
                     (rawReset != null && !seconds.HasValue))
                     return Quota.Empty(State.BadResponse, now);
-                var candidate = Quota.FromServer((int)used.Value, seconds, now);
+                var candidate = Quota.FromServer((int)used.Value, seconds, now, availableResets);
                 if (selected != null && (candidate.Remaining != selected.Remaining ||
                     candidate.Reset != selected.Reset || selected.Status != candidate.Status))
                     return Quota.Empty(State.BadResponse, now);

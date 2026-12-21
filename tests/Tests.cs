@@ -153,6 +153,64 @@ namespace CodexWeeklyWidget
             }
         }
 
+        static void CheckResetCount()
+        {
+            string basic = "\"rateLimitsByLimitId\":{\"codex\":{\"primary\":" + Window() + "}}";
+            Quota ReadCount(string json) => Payload(basic + ",\"rateLimitResetCredits\":" + json);
+            Check(Payload(basic).AvailableResets == null, "missing credits stay unknown");
+            Check(ReadCount("null").AvailableResets == null, "unavailable credits stay unknown");
+            Check(ReadCount("{\"availableCount\":0,\"credits\":[]}").AvailableResets == 0, "actual zero");
+            Check(ReadCount("{\"availableCount\":1,\"credits\":null}").AvailableResets == 1, "count only");
+            Check(ReadCount("{\"availableCount\":2,\"credits\":[{}]}").AvailableResets == 2, "count wins over capped list");
+            Check(ReadCount("{\"credits\":[{},{}]}").AvailableResets == null, "do not count list items");
+            Check(ReadCount("{\"availableCount\":0}").ResetCountText.Contains("0회"), "menu zero");
+            Check(ReadCount("null").ResetCountText.Contains("확인 불가"), "menu unknown");
+            foreach(string invalid in new[] { "null","true","-1","\"2\"","0.5","[]","{}" })
+            {
+                var data = ReadCount("{\"availableCount\":" + invalid + "}");
+                Check(!data.AvailableResets.HasValue && data.Remaining==79 && data.Reset.HasValue,
+                    "invalid count does not affect weekly value " + invalid);
+            }
+            var legacy = Payload("\"rateLimits\":{\"primary\":" + Window(reset:"null") +
+                "},\"rateLimitResetCredits\":{\"availableCount\":1}");
+            Check(legacy.Status==State.NoReset && legacy.AvailableResets==1, "reset count independent of deadline");
+            Check(legacy.Current(Now.AddMinutes(5)).AvailableResets==null, "discard stale count");
+            Check(Payload("\"rateLimits\":{\"primary\":" + Window(minutes:300) +
+                "},\"rateLimitResetCredits\":{\"availableCount\":1}").AvailableResets==null, "no badge on error state");
+            Check(Quota.FromServer(18,Now.AddSeconds(10).ToUnixTimeSeconds(),Now,1)
+                .Current(Now.AddSeconds(11)).AvailableResets==null, "expired window clears count");
+            using (var skin = new Skin())
+            using (var missing = skin.Render(Quota.FromServer(46,Deadline,Now),Now))
+            {
+                var seen = new System.Collections.Generic.HashSet<string>();
+                for (int i=-1; i<=100; ++i)
+                {
+                    long? number = i<0 ? (long?)null : i;
+                    var q=Quota.FromServer(46,Deadline,Now,number);
+                    using (var frame=skin.Render(q,Now))
+                    {
+                        var tile=new System.Text.StringBuilder();
+                        int white=0, ink=0, outside=0;
+                        for (int y=0; y<94; ++y)
+                        for (int x=0; x<258; ++x)
+                        {
+                            var c=frame.GetPixel(x,y);
+                            if(x>=91 && x<102 && y>=64 && y<75)
+                            {
+                                tile.Append(c.ToArgb().ToString("X8"));
+                                if(c.R>245 && c.G>245 && c.B>245)white++;
+                                if(c.R<130 && c.G<130 && Math.Abs(x-96)<=2 && Math.Abs(y-69)<=3)ink++;
+                            }
+                            else if(c!=missing.GetPixel(x,y))outside++;
+                        }
+                        Check(outside==0 && white>=35 && ink>0, "badge bounded and legible " + number);
+                        Check(seen.Add(tile.ToString()), "badge unique " + number);
+                        if(number.HasValue)Check(q.ResetCountText.Contains(number+"회"),"exact menu count "+number);
+                    }
+                }
+            }
+        }
+
         static void CheckTimeMarker()
         {
             var day = 24 * 60 * 60;
@@ -297,6 +355,7 @@ namespace CodexWeeklyWidget
                 Paint();
                 CheckRim();
                 CheckTimeMarker();
+                CheckResetCount();
                 Console.WriteLine("PASS {0} checks (protocol, countdown, limits, errors, graphics and native alpha)", count);
                 return 0;
             }

@@ -21,6 +21,7 @@ namespace CodexWeeklyWidget
         readonly Bitmap empty = Load("Unavailable");
         readonly Bitmap percent = Load("Percent");
         readonly Bitmap duration = Load("Duration");
+        readonly Bitmap resetBadge = Load("ResetBadge");
         readonly int[] widths = new int[93];
 
         public Skin()
@@ -128,6 +129,14 @@ namespace CodexWeeklyWidget
             }
         }
 
+        // The 11px badge has one tile per count, plus unknown and overflow.
+        // Larger counts are shown in full in the read-only context menu.
+        static int BadgeRow(long? count)
+        {
+            if (!count.HasValue) return 100;
+            return count.Value <= 99 ? (int)count.Value : 101;
+        }
+
         int Word(Graphics g, int row, int right)
         {
             int width = Math.Min(widths[row] + 2, duration.Width);
@@ -183,6 +192,7 @@ namespace CodexWeeklyWidget
                     Blit(g, percent, 0, left * Pitch, 48, 17, 168, 19);
                     if (data.Reset.HasValue) DrawTime(g, data.Reset.Value - now);
                     else StatusLine(g, data.Message, false);
+                    Blit(g, resetBadge, 0, BadgeRow(data.AvailableResets) * 11, 11, 11, 91, 64);
                 }
                 else
                 {
@@ -196,7 +206,7 @@ namespace CodexWeeklyWidget
 
         public void Dispose()
         {
-            foreach (var bmp in new[] { panel, full, bar, empty, percent, duration }) bmp.Dispose();
+            foreach (var bmp in new[] { panel, full, bar, empty, percent, duration, resetBadge }) bmp.Dispose();
         }
     }
 }

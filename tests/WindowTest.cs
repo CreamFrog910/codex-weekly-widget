@@ -71,7 +71,8 @@ namespace CodexWeeklyWidget
                             reading.Reset.Value.ToUnixTimeSeconds(), reading.Checked);
                         if (!IsWindowVisible(w.Handle) || r.Right-r.Left != 258 || r.Bottom-r.Top != 94 ||
                             r.Right+15!=work.Right || r.Bottom+14!=work.Bottom || frames<2 ||
-                            (style & 0x08080088) != 0x08080088 || !w.Text.Contains(reading.Heading))
+                            (style & 0x08080088) != 0x08080088 || !w.Text.Contains(reading.Heading) ||
+                            !w.Text.Contains(reading.ResetCountText))
                         { Console.WriteLine("FAIL actual bounds, transparency, topmost style or caption"); w.Close(); return; }
                         var home=w.Location;
                         w.Location = new Point(home.X - 25, home.Y - 20);
@@ -84,6 +85,8 @@ namespace CodexWeeklyWidget
                     }
                     if (stage == 1 && reading.Checked > checkedAt)
                     {
+                        if (!w.Text.Contains(reading.ResetCountText))
+                        { Console.WriteLine("FAIL stale reset count"); w.Close(); return; }
                         Console.WriteLine("PASS home, refresh at {0:O}, remaining={1}, resetUnix={2}",
                             reading.Checked, reading.Remaining, reading.Reset.Value.ToUnixTimeSeconds());
                         stage = 2;

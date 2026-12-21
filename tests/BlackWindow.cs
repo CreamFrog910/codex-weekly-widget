@@ -50,15 +50,15 @@ namespace CodexWeeklyWidget
             }
         }
 
-        // Use only the previously verified local v1.1 renderer. There is no second
+        // Use only the previously verified local v1.2 renderer. There is no second
         // account query and no modification of the existing application.
         static Bitmap Previous(Quota reading, DateTimeOffset now)
         {
-            const string expected="3A2622E6ECE50F72694691ABF05578A9B6CA662B9E958C0A5DBA995CED534CFC";
-            byte[] bytes=File.ReadAllBytes(@"..\CodexWeeklyWidget-Smooth\CodexWeeklyWidget.Smooth.exe");
+            const string expected="2094FD1F3D694A0D47633B14E4D1D15D7FACE4181A7BA4D4865EF1F6663189B2";
+            byte[] bytes=File.ReadAllBytes(@"..\CodexWeeklyWidget-Time\CodexWeeklyWidget.Time.exe");
             using(var hash=SHA256.Create())
                 if(BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-","")!=expected)
-                    throw new InvalidDataException("The v1.1 reference has changed.");
+                    throw new InvalidDataException("The v1.2 reference has changed.");
             var v1=Assembly.Load(bytes);
             var q=v1.GetType("CodexWeeklyWidget.Quota",true);
             var s=v1.GetType("CodexWeeklyWidget.Skin",true);
@@ -97,8 +97,9 @@ namespace CodexWeeklyWidget
                 bmp.Save(file,ImageFormat.Png);
         }
 
-        void Export(Bitmap original,Bitmap current,Rectangle marker)
+        void Export(Bitmap original,Bitmap current)
         {
+            var badge=new Rectangle(91,64,11,11);
             using(var proof=new Bitmap(ClientSize.Width,ClientSize.Height,PixelFormat.Format24bppRgb))
             {
                 using(var g=Graphics.FromImage(proof))
@@ -120,14 +121,13 @@ namespace CodexWeeklyWidget
                     var p=current.GetPixel(x,y);
                     if(v!=u) {
                         changes++;
-                        if(!marker.Contains(x,y) || v.R<42 || v.B-v.R>25)unexpected++;
+                        if(!badge.Contains(x,y))unexpected++;
                     }
                     if(Math.Abs(v.R-(p.R*p.A+127)/255)>1 || Math.Abs(v.G-(p.G*p.A+127)/255)>1
                         || Math.Abs(v.B-(p.B*p.A+127)/255)>1) bad++;
                 }
-                Console.WriteLine("Marker={0}, changed pixels={1}, unexpected={2}, black mismatch={3}",marker,changes,unexpected,bad);
-                int expected=marker.Left>19 && marker.Right<239 ? 20 : 1;
-                if(changes<expected || changes>20 || unexpected!=0 || bad!=0) throw new InvalidDataException("Frame mismatch.");
+                Console.WriteLine("Badge={0}, changed pixels={1}, unexpected={2}, black mismatch={3}",badge,changes,unexpected,bad);
+                if(changes<60 || changes>121 || unexpected!=0 || bad!=0) throw new InvalidDataException("Frame mismatch.");
                 Save(proof,"Black-Compare.png");
                 Save(current,"Live-258x94.png");
 
@@ -137,7 +137,7 @@ namespace CodexWeeklyWidget
         public BlackWindow(string dir)
         {
             folder=dir;
-            Text="Weekly Widget - Time marker comparison";
+            Text="Weekly Widget - Reset count comparison";
             BackColor=Color.Black;
             AutoScaleMode=AutoScaleMode.None;
             FormBorderStyle=FormBorderStyle.None;
@@ -175,7 +175,7 @@ namespace CodexWeeklyWidget
                 {
                     Native.Present(before.Handle,PointToScreen(A),prior);
                     DwmFlush();
-                    Export(prior,frame,Skin.TimeMarker(reading,now));
+                    Export(prior,frame);
                 }
                 Console.WriteLine("Observed {0} {1}, reset={2}, now={3:O}",reading.Heading,reading.TimeText(now),
                     reading.Reset.Value.ToUnixTimeSeconds(),now);

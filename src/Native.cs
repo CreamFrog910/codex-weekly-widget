@@ -78,6 +78,8 @@ namespace CodexWeeklyWidget
                     data.Message;
                 AppendMenu(menu, 1, UIntPtr.Zero, last);
                 AppendMenu(menu, 1, UIntPtr.Zero, reset);
+                if (data.Remaining.HasValue)
+                    AppendMenu(menu, 1, UIntPtr.Zero, data.ResetCountText);
                 AppendMenu(menu, 0x800, UIntPtr.Zero, null);
                 AppendMenu(menu, busy ? 1U : 0U, (UIntPtr)RefreshId, busy ? "조회 중…" : "새로고침");
                 AppendMenu(menu, 0, (UIntPtr)HomeId, "기본 위치로 이동");

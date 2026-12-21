@@ -143,6 +143,7 @@ namespace CodexWeeklyWidget
             if (!IsHandleCreated || IsDisposed || Disposing) return;
             var display = data.Current(now);
             var description = display.Heading + " · " + display.TimeText(now);
+            if (display.Remaining.HasValue) description += " · " + display.ResetCountText;
             var marker = Skin.TimeMarker(display, now);
             if (!force && description == drawn && marker == drawnMarker) return;
             using (var frame = skin.Render(display, now))
