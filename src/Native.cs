@@ -32,6 +32,13 @@ namespace CodexWeeklyWidget
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
         [DllImport("user32.dll")] static extern bool PostMessage(IntPtr window, int id, IntPtr w, IntPtr l);
 
+        // Color.Transparent is 00FFFFFF. GDI+ would add a white matte even where
+        // alpha is 0. A zero ARGB background preserves the premultiplied channels.
+        internal static IntPtr CreateLayerBitmap(Bitmap surface)
+        {
+            return surface.GetHbitmap(Color.FromArgb(0, 0, 0, 0));
+        }
+
         internal static void Present(IntPtr handle, Point location, Bitmap surface)
         {
             var origin = Point.Empty;
@@ -42,7 +49,7 @@ namespace CodexWeeklyWidget
             var old = IntPtr.Zero;
             try
             {
-                hbm = surface.GetHbitmap(Color.Transparent);
+                hbm = CreateLayerBitmap(surface);
                 old = SelectObject(dc, hbm);
                 if (!UpdateLayeredWindow(handle, IntPtr.Zero, ref location, ref size,
                     dc, ref origin, 0, ref blend, 2))

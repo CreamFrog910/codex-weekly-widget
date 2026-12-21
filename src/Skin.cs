@@ -24,6 +24,9 @@ namespace CodexWeeklyWidget
 
         public Skin()
         {
+            // Only the two base plates reach the window's outside edge. Keep all
+            // foreground sprites and every enabled/disabled state on the same rim.
+            Border.Apply(panel, empty);
             // The original font uses proportional numerals. Measure the ink of each word.
             for (int row = 0; row < widths.Length; row++)
             {

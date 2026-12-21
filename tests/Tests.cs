@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.Globalization;
+using System.Runtime.InteropServices;
 
 namespace CodexWeeklyWidget
 {
@@ -150,6 +152,85 @@ namespace CodexWeeklyWidget
             }
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        struct BitmapHeader
+        {
+            public int Type, Width, Height, Pitch;
+            public ushort Planes, Depth;
+            public IntPtr Bits;
+        }
+        [DllImport("gdi32.dll",EntryPoint="GetObjectW")]
+        static extern int GetHeader(IntPtr bitmap,int size,out BitmapHeader header);
+        [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr h);
+
+        // Inspect the actual native buffer handed to the Windows compositor.
+        // Preserve all premultiplied channels including alpha-zero pixels.
+        static int[] Transfer(Bitmap image)
+        {
+            var handle=Native.CreateLayerBitmap(image);
+            try
+            {
+                BitmapHeader h;
+                Check(GetHeader(handle,Marshal.SizeOf(typeof(BitmapHeader)),out h)>0 &&
+                    h.Bits!=IntPtr.Zero && h.Depth==32 && h.Width==258 && h.Height==94 &&
+                    h.Pitch==h.Width*4, "32-bit layer bitmap");
+                var pixels=new int[h.Width*h.Height];
+                for(int y=0;y<h.Height;++y)
+                    Marshal.Copy(IntPtr.Add(h.Bits,h.Pitch*(h.Height-1-y)),pixels,y*h.Width,h.Width);
+                var source=new int[pixels.Length];
+                var bits=image.LockBits(new Rectangle(0,0,h.Width,h.Height),ImageLockMode.ReadOnly,
+                    PixelFormat.Format32bppPArgb);
+                try
+                {
+                    for(int y=0;y<h.Height;++y)
+                        Marshal.Copy(IntPtr.Add(bits.Scan0,y*bits.Stride),source,y*h.Width,h.Width);
+                }
+                finally { image.UnlockBits(bits); }
+                int bad=0,wrong=0,clear=0;
+                for(int i=0;i<pixels.Length;++i)
+                {
+                    Color c=Color.FromArgb(pixels[i]);
+                    if(c.R>c.A || c.G>c.A || c.B>c.A)bad++;
+                    if(pixels[i]!=source[i])wrong++;
+                    if(pixels[i]==0)clear++;
+                }
+                Check(bad==0 && clear>1500, "premultiplied color and transparent margins");
+                Check(wrong==0, "source and Windows bitmap agree byte-for-byte");
+                return pixels;
+            }
+            finally { DeleteObject(handle); }
+        }
+
+        static void CheckRim()
+        {
+            using(var skin=new Skin())
+            using(var valid=skin.Render(Quota.FromServer(64,Deadline,Now),Now))
+            using(var missing=skin.Render(Quota.Empty(State.Unavailable,Now),Now))
+            {
+                var a=Transfer(valid);
+                var b=Transfer(missing);
+                int index(int x,int y) => y*258+x;
+                int rgb(int x,int y) => a[index(x,y)] & 0x00FFFFFF;
+                int peak=0,spread=0,rimChanges=0;
+                for(int y=0;y<94;++y)
+                for(int x=0;x<258;++x)
+                {
+                    if(x>=10 && x<248 && y>=11 && y<83) continue;
+                    int i=index(x,y);
+                    if(a[i]!=b[i])rimChanges++;
+                    int g=(rgb(x,y)>>8) & 255;
+                    peak=Math.Max(peak,g);
+                    spread=Math.Max(spread,Math.Abs(g-((rgb(257-x,93-y)>>8) & 255)));
+                }
+                Check(rimChanges==0, "same edge for normal and error states");
+                Check(peak<=63 && peak>=55, "no bright corner spikes on black");
+                Check(spread<=1, "symmetrical rounded border");
+                Check(rgb(100,6)==rgb(100,87) && rgb(100,6)==rgb(5,40) &&
+                    rgb(100,6)==rgb(252,40), "same color on four sides");
+                Check(rgb(100,5)!=0 && rgb(100,7)>rgb(100,8), "outer and inner coverage");
+            }
+        }
+
         [STAThread]
         public static int Main()
         {
@@ -157,7 +238,8 @@ namespace CodexWeeklyWidget
             {
                 Offline();
                 Paint();
-                Console.WriteLine("PASS {0} checks (offline protocol, countdown, limits, errors and graphics)", count);
+                CheckRim();
+                Console.WriteLine("PASS {0} checks (protocol, countdown, limits, errors, graphics and native alpha)", count);
                 return 0;
             }
             catch (Exception ex)

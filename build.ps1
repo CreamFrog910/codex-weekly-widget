@@ -1,4 +1,4 @@
-﻿param([switch]$Test, [switch]$Live, [switch]$WindowTest)
+﻿param([switch]$Test, [switch]$Live, [switch]$WindowTest, [switch]$BlackTest)
 $ErrorActionPreference='Stop'
 Push-Location -LiteralPath $PSScriptRoot
 try {
@@ -22,25 +22,35 @@ function Invoke-WidgetCompilation {
     & $csc @common "/target:$Type" "/main:CodexWeeklyWidget.$Entry" "/out:$OutputFile" @src @ExtraSources
     if($LASTEXITCODE -ne 0){ throw "Compilation failed for $Entry" }
 }
-if(-not ($Test -or $Live -or $WindowTest)){
-    Invoke-WidgetCompilation -Entry Program -OutputFile 'CodexWeeklyWidget.exe' -Type 'winexe'
-    Write-Output 'Built CodexWeeklyWidget.exe'
+$suites=@()
+if($Test){ $suites+='Tests' }
+if($Live){ $suites+='ReadLive' }
+if($WindowTest){ $suites+='WindowTest' }
+if($BlackTest){ $suites+='BlackWindow' }
+if($suites.Count -eq 0){
+    Invoke-WidgetCompilation -Entry Program -OutputFile 'CodexWeeklyWidget.Smooth.exe' -Type 'winexe'
+    Write-Output 'Built CodexWeeklyWidget.Smooth.exe'
 }
-if($Test -or $Live -or $WindowTest){
+if($suites.Count -gt 0){
     $temp=Join-Path ([System.IO.Path]::GetTempPath()) ('CodexWeeklyWidget-Tests-'+[Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $temp | Out-Null
     try {
-        foreach($suite in @('Tests','ReadLive','WindowTest')){
-            if(($suite -eq 'Tests' -and $Test) -or ($suite -eq 'ReadLive' -and $Live) -or ($suite -eq 'WindowTest' -and $WindowTest)){
-                $bin=Join-Path $temp "$suite.exe"
-                Invoke-WidgetCompilation -Entry $suite -OutputFile $bin -Type 'exe' -ExtraSources @("tests\$suite.cs")
+        foreach($suite in $suites){
+            $bin=Join-Path $temp "$suite.exe"
+            Invoke-WidgetCompilation -Entry $suite -OutputFile $bin -Type 'exe' -ExtraSources @("tests\$suite.cs")
+            if($suite -eq 'BlackWindow'){
+                $dir=Join-Path $PSScriptRoot ('verification\'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
+                New-Item -ItemType Directory -Path $dir | Out-Null
+                & $bin $dir
+                Write-Output "Comparison folder: $dir"
+            } else {
                 & $bin
-                if($LASTEXITCODE -ne 0){ throw "$suite failed" }
             }
+            if($LASTEXITCODE -ne 0){ throw "$suite failed" }
         }
     } finally {
-        foreach($file in @('Tests.exe','ReadLive.exe','WindowTest.exe')){
-            $target=Join-Path $temp $file
+        foreach($suite in $suites){
+            $target=Join-Path $temp "$suite.exe"
             if(Test-Path -LiteralPath $target -PathType Leaf){ Remove-Item -LiteralPath $target }
         }
         [System.IO.Directory]::Delete($temp,$false)
