@@ -13,6 +13,7 @@ namespace CodexWeeklyWidget
         internal const int Width = 258;
         internal const int Height = 94;
         const int Pitch = 47;
+        const int TrackLeft = 14, TrackWidth = 230;
 
         readonly Bitmap panel = Load("Panel");
         readonly Bitmap full = Load("Full");
@@ -55,7 +56,7 @@ namespace CodexWeeklyWidget
 
         void DrawBar(Graphics g, int remaining)
         {
-            const int left = 14, span = 230, top = 44, height = 13;
+            const int left = TrackLeft, span = TrackWidth, top = 44, height = 13;
             int length = (int)Math.Round(span * remaining / 100.0, MidpointRounding.AwayFromZero);
             if (length == 0) return;
             if (length >= span)
@@ -92,6 +93,39 @@ namespace CodexWeeklyWidget
             Blit(g, bar, 0, 0, 10, height, 10, top);
             Blit(g, full, 20, top, end - 26, height, 20, top);
             Blit(g, bar, 194, 0, 10, height, end - 6, top);
+        }
+
+        // Both indicators share the whole 0–100% track. Elapsed time and quota
+        // usage are independent, so the tick may sit on green or on the empty track.
+        internal static Rectangle TimeMarker(Quota reading, DateTimeOffset now)
+        {
+            var current = reading.Current(now);
+            if (current.Status != State.Available || !current.Reset.HasValue) return Rectangle.Empty;
+            double fraction = (current.Reset.Value - now).TotalMinutes / Quota.WeeklyMinutes;
+            if (fraction <= 0) return Rectangle.Empty;
+            int center = (int)Math.Round(TrackWidth * Math.Min(1.0, fraction), MidpointRounding.AwayFromZero);
+            center = Math.Max(1, Math.Min(TrackWidth - 1, center));
+            return new Rectangle(TrackLeft + center - 1, 45, 2, 10);
+        }
+
+        void DrawTimeMarker(Graphics g, Rectangle marker)
+        {
+            // The empty and full plates differ only by the bar. Their difference
+            // gives the original antialiased coverage, including both rounded ends.
+            // Use the same coverage for white and never paint into the bar shadow.
+            int solid = full.GetPixel(129, 50).G - panel.GetPixel(129, 50).G;
+            Color baseColor = panel.GetPixel(129, 39);
+            using (var ink = new SolidBrush(Color.White))
+            for (int y = marker.Top; y < marker.Bottom; ++y)
+            for (int x = marker.Left; x < marker.Right; ++x)
+            {
+                double coverage = (full.GetPixel(x, y).G - panel.GetPixel(x, y).G) / (double)solid;
+                if (coverage < 0.08) continue;
+                if (coverage > 0.95) coverage = 1;
+                int channel(int c) => (int)Math.Round(c + (255 - c) * coverage);
+                ink.Color = Color.FromArgb(channel(baseColor.R), channel(baseColor.G), channel(baseColor.B));
+                g.FillRectangle(ink, x, y, 1, 1);
+            }
         }
 
         int Word(Graphics g, int row, int right)
@@ -144,6 +178,8 @@ namespace CodexWeeklyWidget
                     Blit(g, panel, 0, 0, Width, Height, 0, 0);
                     int left = data.Remaining.Value;
                     DrawBar(g, left);
+                    Rectangle marker = TimeMarker(data, now);
+                    if (!marker.IsEmpty) DrawTimeMarker(g, marker);
                     Blit(g, percent, 0, left * Pitch, 48, 17, 168, 19);
                     if (data.Reset.HasValue) DrawTime(g, data.Reset.Value - now);
                     else StatusLine(g, data.Message, false);

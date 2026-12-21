@@ -113,7 +113,8 @@ namespace CodexWeeklyWidget
                 int previous = -1;
                 for (int n = 0; n <= 100; ++n)
                 {
-                    using (var pic = skin.Render(Quota.FromServer(100-n,Deadline,Now),Now))
+                    // Use a missing reset time here to check the underlying fill only.
+                    using (var pic = skin.Render(Quota.FromServer(100-n,null,Now),Now))
                     {
                         int fill = 0, ink = 0;
                         for (int x=14; x<244; x++) if (pic.GetPixel(x,50).G > 150) ++fill;
@@ -147,6 +148,62 @@ namespace CodexWeeklyWidget
                         for (int y=63; y<=75; y++)
                         for (int x=142; x<=241; x++) if (bmp.GetPixel(x,y).G > 130) ++ink;
                         Check(ink > 35, "timer " + n);
+                    }
+                }
+            }
+        }
+
+        static void CheckTimeMarker()
+        {
+            var day = 24 * 60 * 60;
+            long origin = Now.ToUnixTimeSeconds();
+            Quota at(int seconds, int used=46) => Quota.FromServer(used,origin+seconds,Now);
+            Check(Skin.TimeMarker(at(7*day),Now) == new Rectangle(242,45,2,10), "week begins on right");
+            Check(Skin.TimeMarker(at(7*day/2),Now) == new Rectangle(128,45,2,10), "half week at center");
+            Check(Skin.TimeMarker(at(1),Now) == new Rectangle(14,45,2,10), "last second on left");
+            Check(Skin.TimeMarker(at(1),Now.AddSeconds(1)).IsEmpty, "reset hides marker");
+            Check(Skin.TimeMarker(at(3*day),Now.AddMinutes(5)).IsEmpty, "stale reading hides marker");
+            Check(Skin.TimeMarker(Quota.FromServer(10,null,Now),Now).IsEmpty, "missing reset hides marker");
+            Check(Skin.TimeMarker(at(7*day+120),Now).Right==244, "small time skew stays inside");
+            Check(Skin.TimeMarker(at(6*day,0),Now)==Skin.TimeMarker(at(6*day,100),Now),
+                "time scale independent of usage");
+            var crossing=at(7*day/2+1315);
+            Check(Skin.TimeMarker(crossing,Now.AddSeconds(1)).X < Skin.TimeMarker(crossing,Now).X,
+                "local clock moves the marker without a new reading");
+            int previous=244;
+            for (int minutes=10080; minutes>0; minutes--)
+            {
+                var marker=Skin.TimeMarker(at(minutes*60),Now);
+                int ideal=14+(int)Math.Round(230.0*minutes/10080,MidpointRounding.AwayFromZero);
+                if (marker.X > previous || marker.X<14 || marker.Right>244 ||
+                    Math.Abs(marker.X+1-ideal)>1) throw new InvalidOperationException("bad marker position "+minutes);
+                previous=marker.X;
+            }
+            Check(previous==14, "every minute of week maps monotonically");
+            using (var skin = new Skin())
+            {
+                foreach(int used in new[]{0,46,100})
+                foreach(int seconds in new[]{1,60,day,7*day/2,6*day,7*day})
+                {
+                    var q=at(seconds,used);
+                    var marker=Skin.TimeMarker(q,Now);
+                    using(var current=skin.Render(q,Now))
+                    using(var baseline=skin.Render(Quota.FromServer(used,null,Now),Now))
+                    {
+                        int countWhite=0,unexpected=0,changed=0;
+                        for(int x=10;x<248;x++) for(int y=41;y<59;y++)
+                        {
+                            var p=current.GetPixel(x,y);
+                            if (p.ToArgb()==Color.White.ToArgb())countWhite++;
+                            if (p!=baseline.GetPixel(x,y)) changed++;
+                            if(!marker.Contains(x,y) && p!=baseline.GetPixel(x,y))unexpected++;
+                        }
+                        Check(unexpected==0 && countWhite>=2, "one white marker within bar");
+                        if (marker.Left>19 && marker.Right<239)
+                            Check(changed==20 && countWhite==16, "ten rows, two soft edge pixels per column");
+                        else
+                            Check(changed<20 && current.GetPixel(marker.X,45)==baseline.GetPixel(marker.X,45),
+                                "marker clipped at rounded end");
                     }
                 }
             }
@@ -239,6 +296,7 @@ namespace CodexWeeklyWidget
                 Offline();
                 Paint();
                 CheckRim();
+                CheckTimeMarker();
                 Console.WriteLine("PASS {0} checks (protocol, countdown, limits, errors, graphics and native alpha)", count);
                 return 0;
             }

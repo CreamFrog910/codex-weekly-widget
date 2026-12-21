@@ -13,6 +13,7 @@ namespace CodexWeeklyWidget
 
     internal sealed class Quota
     {
+        internal const int WeeklyMinutes = 7 * 24 * 60;
         public readonly State Status;
         public readonly int? Remaining;
         public readonly DateTimeOffset? Reset;
@@ -41,7 +42,7 @@ namespace CodexWeeklyWidget
             try { target = DateTimeOffset.FromUnixTimeSeconds(seconds.Value); }
             catch (ArgumentOutOfRangeException) { return Empty(State.BadResponse, now); }
             if (target <= now) return Empty(State.ResetDue, now);
-            if (target > now.AddDays(7).AddMinutes(5)) return Empty(State.BadResponse, now);
+            if (target > now.AddMinutes(WeeklyMinutes + 5)) return Empty(State.BadResponse, now);
             return new Quota(State.Available, left, target, now);
         }
 
@@ -169,7 +170,7 @@ namespace CodexWeeklyWidget
             foreach (string key in new[] { "primary", "secondary" })
             {
                 var window = Map(bucket, key);
-                if (Number(Value(window, "windowDurationMins")) != 10080) continue;
+                if (Number(Value(window, "windowDurationMins")) != Quota.WeeklyMinutes) continue;
                 long? used = Number(Value(window, "usedPercent"));
                 object rawReset = Value(window, "resetsAt");
                 long? seconds = Number(rawReset);

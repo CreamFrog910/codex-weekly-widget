@@ -17,6 +17,7 @@ namespace CodexWeeklyWidget
         DateTimeOffset next = DateTimeOffset.MinValue;
         DateTimeOffset lastTick = DateTimeOffset.UtcNow;
         string drawn;
+        Rectangle drawnMarker;
         bool dragging, atHome = true, updatingLayout, showingMenu;
         Point grip;
 
@@ -142,13 +143,15 @@ namespace CodexWeeklyWidget
             if (!IsHandleCreated || IsDisposed || Disposing) return;
             var display = data.Current(now);
             var description = display.Heading + " · " + display.TimeText(now);
-            if (!force && description == drawn) return;
+            var marker = Skin.TimeMarker(display, now);
+            if (!force && description == drawn && marker == drawnMarker) return;
             using (var frame = skin.Render(display, now))
             {
                 Native.Present(Handle, Location, frame);
                 FramePresented?.Invoke(frame);
             }
             drawn = description;
+            drawnMarker = marker;
             Text = "Codex Weekly Widget — " + description;
             AccessibleName = "Codex 주간 한도 " + description;
         }

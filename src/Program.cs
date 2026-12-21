@@ -3,17 +3,17 @@ using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Codex 주간 한도 · 테두리 개선판")]
-[assembly: AssemblyProduct("Codex Weekly Widget Smooth")]
+[assembly: AssemblyTitle("Codex 주간 한도 · 남은 시간 표시선")]
+[assembly: AssemblyProduct("Codex Weekly Widget Time")]
 [assembly: AssemblyDescription("로그인된 Codex 앱의 주간 한도와 초기화까지 남은 시간")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace CodexWeeklyWidget
 {
     internal static class Program
     {
-        const string Name = @"Local\CodexWeeklyWidget.Smooth.7200755a-8111-4ea7-80c3-3213f05f3a5c";
+        const string Name = @"Local\CodexWeeklyWidget.Time.223f14a6-dbe0-4b07-955a-9be365a44ec9";
 
         static bool Signal(string action)
         {

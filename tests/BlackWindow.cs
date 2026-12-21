@@ -50,15 +50,15 @@ namespace CodexWeeklyWidget
             }
         }
 
-        // Use only the previously verified local v1.0 renderer. There is no second
+        // Use only the previously verified local v1.1 renderer. There is no second
         // account query and no modification of the existing application.
         static Bitmap Previous(Quota reading, DateTimeOffset now)
         {
-            const string expected="793D39A4916C1191B15BF72490667DE5930D484DD827404E4A4172C743787708";
-            byte[] bytes=File.ReadAllBytes(@"..\CodexWeeklyWidget\CodexWeeklyWidget.exe");
+            const string expected="3A2622E6ECE50F72694691ABF05578A9B6CA662B9E958C0A5DBA995CED534CFC";
+            byte[] bytes=File.ReadAllBytes(@"..\CodexWeeklyWidget-Smooth\CodexWeeklyWidget.Smooth.exe");
             using(var hash=SHA256.Create())
                 if(BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-","")!=expected)
-                    throw new InvalidDataException("The v1.0 reference has changed.");
+                    throw new InvalidDataException("The v1.1 reference has changed.");
             var v1=Assembly.Load(bytes);
             var q=v1.GetType("CodexWeeklyWidget.Quota",true);
             var s=v1.GetType("CodexWeeklyWidget.Skin",true);
@@ -97,7 +97,7 @@ namespace CodexWeeklyWidget
                 bmp.Save(file,ImageFormat.Png);
         }
 
-        void Export(Bitmap original,Bitmap current)
+        void Export(Bitmap original,Bitmap current,Rectangle marker)
         {
             using(var proof=new Bitmap(ClientSize.Width,ClientSize.Height,PixelFormat.Format24bppRgb))
             {
@@ -112,7 +112,7 @@ namespace CodexWeeklyWidget
                     }
                     finally { g.ReleaseHdc(dc); }
                 }
-                int changes=0, inner=0, bad=0;
+                int changes=0, unexpected=0, bad=0;
                 for(int y=0;y<H;y++) for(int x=0;x<W;x++)
                 {
                     var v=proof.GetPixel(B.X+x,B.Y+y);
@@ -120,33 +120,24 @@ namespace CodexWeeklyWidget
                     var p=current.GetPixel(x,y);
                     if(v!=u) {
                         changes++;
-                        if(x>=10 && x<W-10 && y>=11 && y<H-11)inner++;
+                        if(!marker.Contains(x,y) || v.R<42 || v.B-v.R>25)unexpected++;
                     }
                     if(Math.Abs(v.R-(p.R*p.A+127)/255)>1 || Math.Abs(v.G-(p.G*p.A+127)/255)>1
                         || Math.Abs(v.B-(p.B*p.A+127)/255)>1) bad++;
                 }
-                Console.WriteLine("Changed edge pixels={0}, changed interior pixels={1}, black mismatch={2}",changes,inner,bad);
-                if(changes==0 || inner!=0 || bad!=0) throw new InvalidDataException("Frame mismatch.");
+                Console.WriteLine("Marker={0}, changed pixels={1}, unexpected={2}, black mismatch={3}",marker,changes,unexpected,bad);
+                int expected=marker.Left>19 && marker.Right<239 ? 20 : 1;
+                if(changes<expected || changes>20 || unexpected!=0 || bad!=0) throw new InvalidDataException("Frame mismatch.");
                 Save(proof,"Black-Compare.png");
                 Save(current,"Live-258x94.png");
-                using(var zoom=new Bitmap(proof.Width,200,PixelFormat.Format24bppRgb))
-                {
-                    foreach(var pos in new[]{A,B})
-                        for(int y=0;y<24;y++)for(int x=0;x<32;x++)
-                        {
-                            Color pixel=proof.GetPixel(pos.X+x,pos.Y+y);
-                            for(int j=0;j<8;j++) for(int i=0;i<8;i++)
-                                zoom.SetPixel(pos.X+x*8+i,4+y*8+j,pixel);
-                        }
-                    Save(zoom,"Black-Corners-8x.png");
-                }
+
             }
         }
 
         public BlackWindow(string dir)
         {
             folder=dir;
-            Text="Weekly Widget - Black comparison";
+            Text="Weekly Widget - Time marker comparison";
             BackColor=Color.Black;
             AutoScaleMode=AutoScaleMode.None;
             FormBorderStyle=FormBorderStyle.None;
@@ -184,12 +175,12 @@ namespace CodexWeeklyWidget
                 {
                     Native.Present(before.Handle,PointToScreen(A),prior);
                     DwmFlush();
-                    Export(prior,frame);
+                    Export(prior,frame,Skin.TimeMarker(reading,now));
                 }
                 Console.WriteLine("Observed {0} {1}, reset={2}, now={3:O}",reading.Heading,reading.TimeText(now),
                     reading.Reset.Value.ToUnixTimeSeconds(),now);
                 saved=true;
-                closeAt=now.AddSeconds(25);
+                closeAt=now.AddSeconds(12);
             }
             catch(Exception ex)
             {
