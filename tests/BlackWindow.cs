@@ -15,17 +15,19 @@ namespace CodexWeeklyWidget
     internal sealed class BlackWindow : Form
     {
         const int W = Skin.Width, H = Skin.Height;
-        static readonly Point A = new Point(20,20), B = new Point(302,20);
+        static readonly Point A = new Point(20,20), B = new Point(302,20), Fold = new Point(371,51);
 
         readonly EventWaitHandle exit = new EventWaitHandle(false, EventResetMode.AutoReset);
         readonly EventWaitHandle refresh = new EventWaitHandle(false, EventResetMode.AutoReset);
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 300 };
-        readonly DateTimeOffset deadline = DateTimeOffset.UtcNow.AddSeconds(45);
+        readonly DateTimeOffset deadline = DateTimeOffset.UtcNow.AddSeconds(78);
+        readonly bool interactive = Environment.GetEnvironmentVariable("WIDGET_FOLD_INPUT") == "1";
         readonly OldPane before = new OldPane();
         readonly Widget after;
         readonly string folder;
         DateTimeOffset closeAt = DateTimeOffset.MaxValue;
-        bool saved;
+        bool saved, ready, reopened;
+        Bitmap expanded;
         int result = 1;
 
         [DllImport("dwmapi.dll")] static extern int DwmFlush();
@@ -50,20 +52,20 @@ namespace CodexWeeklyWidget
             }
         }
 
-        // Use only the previously verified local v1.2 renderer. There is no second
+        // Use only the previously verified local v1.3 renderer. There is no second
         // account query and no modification of the existing application.
         static Bitmap Previous(Quota reading, DateTimeOffset now)
         {
-            const string expected="2094FD1F3D694A0D47633B14E4D1D15D7FACE4181A7BA4D4865EF1F6663189B2";
-            byte[] bytes=File.ReadAllBytes(@"..\CodexWeeklyWidget-Time\CodexWeeklyWidget.Time.exe");
+            const string expected="4CE675BDF185D28705460D563E015FEA6F9A0C30DEC8827A258134FCB46833A5";
+            byte[] bytes=File.ReadAllBytes(@"..\CodexWeeklyWidget-Resets\CodexWeeklyWidget.Resets.exe");
             using(var hash=SHA256.Create())
                 if(BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-","")!=expected)
-                    throw new InvalidDataException("The v1.2 reference has changed.");
+                    throw new InvalidDataException("The v1.3 reference has changed.");
             var v1=Assembly.Load(bytes);
             var q=v1.GetType("CodexWeeklyWidget.Quota",true);
             var s=v1.GetType("CodexWeeklyWidget.Skin",true);
             object original=q.GetMethod("FromServer").Invoke(null,new object[] {
-                100-reading.Remaining.Value,reading.Reset.Value.ToUnixTimeSeconds(),reading.Checked });
+                100-reading.Remaining.Value,reading.Reset.Value.ToUnixTimeSeconds(),reading.Checked,reading.AvailableResets });
             using(var skin=(IDisposable)Activator.CreateInstance(s))
                 return (Bitmap)s.GetMethod("Render").Invoke(skin,new object[]{original,now});
         }
@@ -85,7 +87,7 @@ namespace CodexWeeklyWidget
             var old=SelectObject(dc,h);
             try
             {
-                if(!AlphaBlend(target,pos.X,pos.Y,W,H,dc,0,0,W,H,0x01FF0000))
+                if(!AlphaBlend(target,pos.X,pos.Y,image.Width,image.Height,dc,0,0,image.Width,image.Height,0x01FF0000))
                     throw new InvalidOperationException("Windows AlphaBlend failed.");
             }
             finally { SelectObject(dc,old); DeleteObject(h); DeleteDC(dc); }
@@ -99,8 +101,8 @@ namespace CodexWeeklyWidget
 
         void Export(Bitmap original,Bitmap current)
         {
-            var badge=new Rectangle(91,64,11,11);
-            using(var proof=new Bitmap(ClientSize.Width,ClientSize.Height,PixelFormat.Format24bppRgb))
+            if(current.Size!=Skin.FoldSize)throw new InvalidDataException("Fold size");
+            using(var proof=new Bitmap(B.X+Skin.FoldSize.Width+20,ClientSize.Height,PixelFormat.Format24bppRgb))
             {
                 using(var g=Graphics.FromImage(proof))
                 {
@@ -109,27 +111,23 @@ namespace CodexWeeklyWidget
                     {
                         if(!PatBlt(dc,0,0,proof.Width,proof.Height,0x42)) throw new InvalidOperationException("Black fill failed.");
                         CopyOnBlack(dc,original,A);
-                        CopyOnBlack(dc,current,B);
+                        CopyOnBlack(dc,current,new Point(B.X,Fold.Y));
                     }
                     finally { g.ReleaseHdc(dc); }
                 }
-                int changes=0, unexpected=0, bad=0;
-                for(int y=0;y<H;y++) for(int x=0;x<W;x++)
+                int bad=0;
+                for(int y=0;y<current.Height;y++) for(int x=0;x<current.Width;x++)
                 {
-                    var v=proof.GetPixel(B.X+x,B.Y+y);
-                    var u=proof.GetPixel(A.X+x,A.Y+y);
+                    var v=proof.GetPixel(B.X+x,Fold.Y+y);
                     var p=current.GetPixel(x,y);
-                    if(v!=u) {
-                        changes++;
-                        if(!badge.Contains(x,y))unexpected++;
-                    }
                     if(Math.Abs(v.R-(p.R*p.A+127)/255)>1 || Math.Abs(v.G-(p.G*p.A+127)/255)>1
                         || Math.Abs(v.B-(p.B*p.A+127)/255)>1) bad++;
                 }
-                Console.WriteLine("Badge={0}, changed pixels={1}, unexpected={2}, black mismatch={3}",badge,changes,unexpected,bad);
-                if(changes<60 || changes>121 || unexpected!=0 || bad!=0) throw new InvalidDataException("Frame mismatch.");
-                Save(proof,"Black-Compare.png");
-                Save(current,"Live-258x94.png");
+                Console.WriteLine("Compact black mismatch={0}",bad);
+                if(bad!=0) throw new InvalidDataException("Frame mismatch.");
+                Save(proof,"Fold-Compare.png");
+                Save(original,"Expanded-258x94.png");
+                Save(current,"Folded-120x32.png");
 
             }
         }
@@ -137,7 +135,7 @@ namespace CodexWeeklyWidget
         public BlackWindow(string dir)
         {
             folder=dir;
-            Text="Weekly Widget - Reset count comparison";
+            Text="Weekly Widget - Fold preview";
             BackColor=Color.Black;
             AutoScaleMode=AutoScaleMode.None;
             FormBorderStyle=FormBorderStyle.None;
@@ -165,38 +163,59 @@ namespace CodexWeeklyWidget
 
         void Presented(Bitmap frame)
         {
-            after.Location=PointToScreen(B);
-            if(saved || after.Reading.Status!=State.Available) return;
+            after.Location=PointToScreen(after.Folded ? Fold : B);
+            if(after.Reading.Status!=State.Available) return;
             try
             {
                 var reading=after.Reading;
                 var now=DateTimeOffset.UtcNow;
-                using(var prior=Previous(reading,now))
+                if (!ready && !after.Folded)
                 {
-                    Native.Present(before.Handle,PointToScreen(A),prior);
-                    DwmFlush();
-                    Export(prior,frame);
+                    using(var prior=Previous(reading,now))
+                    {
+                        int changes=0;
+                        for(int y=0;y<H;++y)for(int x=0;x<W;++x)
+                            if(prior.GetPixel(x,y)!=frame.GetPixel(x,y))changes++;
+                        Console.WriteLine("Unfolded v1.3 vs v1.4, changed pixels={0}",changes);
+                        if(changes!=0)throw new InvalidDataException("Expanded view differs");
+                        Native.Present(before.Handle,PointToScreen(A),prior);
+                        expanded=(Bitmap)frame.Clone();
+                    }
+                    ready=true;
                 }
-                Console.WriteLine("Observed {0} {1}, reset={2}, now={3:O}",reading.Heading,reading.TimeText(now),
-                    reading.Reset.Value.ToUnixTimeSeconds(),now);
-                saved=true;
-                closeAt=now.AddSeconds(12);
+                else if(ready && !saved && after.Folded)
+                {
+                    DwmFlush();
+                    Export(expanded,frame);
+                    Console.WriteLine("Folded at {0:O}, reading {1} {2}, {3}",now,reading.Heading,
+                        reading.TimeText(now),reading.ResetCountText);
+                    saved=true;
+                    if(!interactive)closeAt=now.AddSeconds(9);
+                }
+                else if(saved && !reopened && !after.Folded)
+                {
+                    reopened=true;
+                    Console.WriteLine("Expanded by click, size={0}, visible={1}",after.Size,after.Visible);
+                    closeAt=now.AddSeconds(3);
+                }
             }
             catch(Exception ex)
             {
                 Console.WriteLine("Render check failed: "+ex.GetType().Name+" "+ex.Message);
                 closeAt=DateTimeOffset.MinValue;
+                result=1;
             }
         }
 
         void Check(object sender,EventArgs e)
         {
+            if (ready && !interactive && !saved && closeAt==DateTimeOffset.MaxValue) after.Choose(Native.FoldId);
             if(saved && result!=0)
             {
                 var left=new Rectangle(PointToScreen(A),new Size(W,H));
-                var right=new Rectangle(PointToScreen(B),new Size(W,H));
+                var right=new Rectangle(PointToScreen(Fold),Skin.FoldSize);
                 bool visible=IsWindowVisible(Handle) && IsWindowVisible(before.Handle) && IsWindowVisible(after.Handle);
-                Console.WriteLine("Black backing={0}, legacy={1}, updated={2}, dpi={3}, visible={4}, caption={5}",
+                Console.WriteLine("Black backing={0}, expanded={1}, folded={2}, dpi={3}, visible={4}, caption={5}",
                     Bounds,before.Bounds,after.Bounds,GetDpiForWindow(after.Handle),visible,after.Text);
                 if(!visible || before.Bounds!=left || after.Bounds!=right || BackColor!=Color.Black)
                 {
@@ -207,7 +226,10 @@ namespace CodexWeeklyWidget
             }
             if(DateTimeOffset.UtcNow>=closeAt || DateTimeOffset.UtcNow>=deadline ||
                 (!after.Busy && after.Reading.Status!=State.Reading && after.Reading.Status!=State.Available))
+            {
+                if(interactive && !reopened) result=1;
                 Close();
+            }
         }
 
         protected override void Dispose(bool disposing)
@@ -215,7 +237,7 @@ namespace CodexWeeklyWidget
             if(disposing && !IsDisposed)
             {
                 timer.Dispose();
-                before.Dispose(); after.Dispose();
+                before.Dispose(); after.Dispose(); expanded?.Dispose();
                 exit.Dispose(); refresh.Dispose();
             }
             base.Dispose(disposing);

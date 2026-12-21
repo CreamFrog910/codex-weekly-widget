@@ -8,7 +8,7 @@ using System.Reflection;
 namespace CodexWeeklyWidget
 {
     // All coordinates are physical pixels in v2. No layout or font scaling is applied.
-    internal sealed class Skin : IDisposable
+    internal sealed partial class Skin : IDisposable
     {
         internal const int Width = 258;
         internal const int Height = 94;
@@ -29,6 +29,7 @@ namespace CodexWeeklyWidget
             // Only the two base plates reach the window's outside edge. Keep all
             // foreground sprites and every enabled/disabled state on the same rim.
             Border.Apply(panel, empty);
+            compactPanel = MakeCompactPanel();
             // The original font uses proportional numerals. Measure the ink of each word.
             for (int row = 0; row < widths.Length; row++)
             {
@@ -100,13 +101,19 @@ namespace CodexWeeklyWidget
         // usage are independent, so the tick may sit on green or on the empty track.
         internal static Rectangle TimeMarker(Quota reading, DateTimeOffset now)
         {
+            return TimeMarker(reading, now, false);
+        }
+
+        internal static Rectangle TimeMarker(Quota reading, DateTimeOffset now, bool folded)
+        {
             var current = reading.Current(now);
             if (current.Status != State.Available || !current.Reset.HasValue) return Rectangle.Empty;
             double fraction = (current.Reset.Value - now).TotalMinutes / Quota.WeeklyMinutes;
             if (fraction <= 0) return Rectangle.Empty;
-            int center = (int)Math.Round(TrackWidth * Math.Min(1.0, fraction), MidpointRounding.AwayFromZero);
-            center = Math.Max(1, Math.Min(TrackWidth - 1, center));
-            return new Rectangle(TrackLeft + center - 1, 45, 2, 10);
+            Rectangle track = folded ? CompactTrack : new Rectangle(TrackLeft,45,TrackWidth,10);
+            int center = (int)Math.Round(track.Width * Math.Min(1.0, fraction), MidpointRounding.AwayFromZero);
+            center = Math.Max(1, Math.Min(track.Width - 1, center));
+            return new Rectangle(track.Left + center - 1, track.Top, 2, track.Height);
         }
 
         void DrawTimeMarker(Graphics g, Rectangle marker)
@@ -206,7 +213,7 @@ namespace CodexWeeklyWidget
 
         public void Dispose()
         {
-            foreach (var bmp in new[] { panel, full, bar, empty, percent, duration, resetBadge }) bmp.Dispose();
+            foreach (var bmp in new[] { panel, full, bar, empty, percent, duration, resetBadge, compactPanel }) bmp.Dispose();
         }
     }
 }

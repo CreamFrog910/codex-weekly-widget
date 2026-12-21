@@ -28,8 +28,8 @@ if($Live){ $suites+='ReadLive' }
 if($WindowTest){ $suites+='WindowTest' }
 if($BlackTest){ $suites+='BlackWindow' }
 if($suites.Count -eq 0){
-    Invoke-WidgetCompilation -Entry Program -OutputFile 'CodexWeeklyWidget.Resets.exe' -Type 'winexe'
-    Write-Output 'Built CodexWeeklyWidget.Resets.exe'
+    Invoke-WidgetCompilation -Entry Program -OutputFile 'CodexWeeklyWidget.Fold.exe' -Type 'winexe'
+    Write-Output 'Built CodexWeeklyWidget.Fold.exe'
 }
 if($suites.Count -gt 0){
     $temp=Join-Path ([System.IO.Path]::GetTempPath()) ('CodexWeeklyWidget-Tests-'+[Guid]::NewGuid().ToString('N'))

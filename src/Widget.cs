@@ -16,11 +16,14 @@ namespace CodexWeeklyWidget
         Quota data = Quota.Empty(State.Reading, DateTimeOffset.UtcNow);
         DateTimeOffset next = DateTimeOffset.MinValue;
         DateTimeOffset lastTick = DateTimeOffset.UtcNow;
-        string drawn;
+        string drawn, visibleHeading;
         Rectangle drawnMarker;
-        bool dragging, atHome = true, updatingLayout, showingMenu;
-        Point grip;
+        bool dragging, pressed, canToggle, hot, atHome = true, updatingLayout, showingMenu;
+        bool alignRight = true, alignBottom = true;
+        Point grip, initialPointer;
 
+        internal bool Folded { get; private set; }
+        Size ViewSize => Folded ? Skin.FoldSize : Skin.FullSize;
         internal Quota Reading { get { return data; } }
         internal bool Busy { get { return pending != null; } }
         internal event Action<Bitmap> FramePresented;
@@ -51,16 +54,36 @@ namespace CodexWeeklyWidget
             }
         }
 
-        internal static Point HomeLocation()
+        internal static Point HomeLocation(bool folded = false)
         {
             var area = Screen.PrimaryScreen.WorkingArea;
-            return Bound(new Point(area.Right - Skin.Width - 15, area.Bottom - Skin.Height - 14), area);
+            var size = folded ? Skin.FoldSize : Skin.FullSize;
+            return Bound(new Point(area.Right - size.Width - 15, area.Bottom - size.Height - 14), area, folded);
         }
 
-        internal static Point Bound(Point p, Rectangle area)
+        internal static Point Bound(Point p, Rectangle area, bool folded = false)
         {
-            return new Point(Math.Max(area.Left, Math.Min(p.X, area.Right - Skin.Width)),
-                Math.Max(area.Top, Math.Min(p.Y, area.Bottom - Skin.Height)));
+            var size = folded ? Skin.FoldSize : Skin.FullSize;
+            return new Point(Math.Max(area.Left, Math.Min(p.X, area.Right - size.Width)),
+                Math.Max(area.Top, Math.Min(p.Y, area.Bottom - size.Height)));
+        }
+
+        internal static Rectangle ResizeAtAnchor(Rectangle previous, Rectangle area, bool folded, bool right, bool bottom)
+        {
+            var size = folded ? Skin.FoldSize : Skin.FullSize;
+            var origin = new Point(right ? previous.Right-size.Width : previous.Left,
+                bottom ? previous.Bottom-size.Height : previous.Top);
+            return new Rectangle(Bound(origin,area,folded),size);
+        }
+
+        void ToggleFold()
+        {
+            if (updatingLayout || Disposing || IsDisposed) return;
+            if (Capture) Capture = false;
+            hot = false;
+            Cursor = Cursors.Default;
+            Folded = !Folded;
+            Reposition();
         }
 
         void Reposition()
@@ -69,8 +92,8 @@ namespace CodexWeeklyWidget
             updatingLayout = true;
             try
             {
-                var pt = atHome ? HomeLocation() : Bound(Location, Screen.FromRectangle(Bounds).WorkingArea);
-                Bounds = new Rectangle(pt, new Size(Skin.Width, Skin.Height));
+                Bounds = atHome ? new Rectangle(HomeLocation(Folded), ViewSize) :
+                    ResizeAtAnchor(Bounds, Screen.FromRectangle(Bounds).WorkingArea, Folded, alignRight, alignBottom);
                 Draw(DateTimeOffset.UtcNow, true);
             }
             finally { updatingLayout = false; }
@@ -144,17 +167,43 @@ namespace CodexWeeklyWidget
             var display = data.Current(now);
             var description = display.Heading + " · " + display.TimeText(now);
             if (display.Remaining.HasValue) description += " · " + display.ResetCountText;
-            var marker = Skin.TimeMarker(display, now);
+            var marker = Skin.TimeMarker(display, now, Folded);
             if (!force && description == drawn && marker == drawnMarker) return;
-            using (var frame = skin.Render(display, now))
+            // A changed countdown or reset count alone is not visible when folded.
+            // Keep the menu and accessible text current without uploading a new bitmap.
+            if (force || !Folded || marker != drawnMarker || visibleHeading != display.Heading)
             {
-                Native.Present(Handle, Location, frame);
-                FramePresented?.Invoke(frame);
+                using (var frame = skin.RenderView(display, now, Folded, hot))
+                {
+                    Native.Present(Handle, Location, frame);
+                    FramePresented?.Invoke(frame);
+                }
             }
             drawn = description;
+            visibleHeading = display.Heading;
             drawnMarker = marker;
             Text = "Codex Weekly Widget — " + description;
             AccessibleName = "Codex 주간 한도 " + description;
+            AccessibleDescription = Folded ? "위젯 클릭으로 펼치기" : "왼쪽 아이콘 클릭으로 접기";
+        }
+
+        bool ToggleTarget(Point point)
+        {
+            return Folded ? ClientRectangle.Contains(point) : Skin.FoldButton.Contains(point);
+        }
+
+        void Hover(bool active)
+        {
+            if (hot == active) return;
+            hot = active;
+            Cursor = active ? Cursors.Hand : Cursors.Default;
+            if (!Folded) Draw(DateTimeOffset.UtcNow, true);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            Hover(false);
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
@@ -162,19 +211,31 @@ namespace CodexWeeklyWidget
             base.OnMouseDown(e);
             if (e.Button != MouseButtons.Left) return;
             grip = e.Location;
-            dragging = Capture = true;
+            initialPointer = PointToScreen(grip);
+            canToggle = ToggleTarget(grip);
+            dragging = false;
+            pressed = Capture = true;
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            if (!dragging || !Capture) return;
-            var mouse = Cursor.Position;
-            var destination = Bound(new Point(mouse.X - grip.X, mouse.Y - grip.Y),
-                Screen.FromPoint(mouse).WorkingArea);
+            if (!pressed || !Capture) { Hover(ToggleTarget(e.Location)); return; }
+            var mouse = PointToScreen(e.Location);
+            if (!dragging)
+            {
+                if (Math.Abs(mouse.X-initialPointer.X)<4 && Math.Abs(mouse.Y-initialPointer.Y)<4) return;
+                dragging = true;
+                canToggle = false;
+                Hover(false);
+            }
+            var area = Screen.FromPoint(mouse).WorkingArea;
+            var destination = Bound(new Point(mouse.X - grip.X, mouse.Y - grip.Y), area, Folded);
             if (destination != Location)
             {
                 atHome = false;
+                alignRight = destination.X + ViewSize.Width/2 >= area.Left + area.Width/2;
+                alignBottom = destination.Y + ViewSize.Height/2 >= area.Top + area.Height/2;
                 Location = destination;
             }
         }
@@ -182,18 +243,27 @@ namespace CodexWeeklyWidget
         protected override void OnMouseCaptureChanged(EventArgs e)
         {
             base.OnMouseCaptureChanged(e);
-            if (!Capture) dragging = false;
+            if (!Capture) pressed = dragging = canToggle = false;
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
-            if (e.Button == MouseButtons.Left) { dragging = Capture = false; }
+            if (e.Button == MouseButtons.Left)
+            {
+                bool toggle = pressed && !dragging && canToggle && ToggleTarget(e.Location)
+                    && Math.Abs(e.X-grip.X)<4 && Math.Abs(e.Y-grip.Y)<4;
+                pressed = dragging = canToggle = false;
+                Capture = false;
+                if (toggle) ToggleFold();
+                return;
+            }
             if (e.Button != MouseButtons.Right || showingMenu) return;
             showingMenu = true;
             try
             {
-                uint command = Native.Popup(Handle, Cursor.Position, data.Current(DateTimeOffset.UtcNow), Busy);
+                Hover(false);
+                uint command = Native.Popup(Handle, Cursor.Position, data.Current(DateTimeOffset.UtcNow), Busy, Folded);
                 if (!IsDisposed) Choose(command);
             }
             finally { showingMenu = false; }
@@ -204,6 +274,7 @@ namespace CodexWeeklyWidget
             switch (command)
             {
                 case Native.RefreshId: Request(); break;
+                case Native.FoldId: ToggleFold(); break;
                 case Native.HomeId: atHome = true; Reposition(); break;
                 case Native.ExitId: Close(); break;
             }

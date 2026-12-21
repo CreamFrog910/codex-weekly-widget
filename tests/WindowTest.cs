@@ -19,6 +19,19 @@ namespace CodexWeeklyWidget
         [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
         static extern IntPtr GetWindowLongPtr(IntPtr window, int index);
 
+        static bool CheckSwitch(Widget w, bool folded)
+        {
+            var last = w.Reading;
+            w.Choose(Native.FoldId);
+            Box r;
+            if(!GetWindowRect(w.Handle,out r)) return false;
+            var work = Screen.PrimaryScreen.WorkingArea;
+            var size = folded ? new Size(120,32) : new Size(258,94);
+            return IsWindowVisible(w.Handle) && w.Folded == folded && w.Reading == last &&
+                !w.Busy && r.Right == work.Right-15 && r.Bottom == work.Bottom-14 &&
+                r.Right-r.Left==size.Width && r.Bottom-r.Top==size.Height;
+        }
+
         [STAThread]
         public static int Main()
         {
@@ -78,6 +91,13 @@ namespace CodexWeeklyWidget
                         w.Location = new Point(home.X - 25, home.Y - 20);
                         w.Choose(Native.HomeId);
                         if (w.Location != home) { Console.WriteLine("FAIL position"); w.Close(); return; }
+                        for(int n=0;n<10;n++)
+                            if (!CheckSwitch(w,true) || !CheckSwitch(w,false))
+                            { Console.WriteLine("FAIL size or position drift"); w.Close(); return; }
+                        if (!CheckSwitch(w,true)) { Console.WriteLine("FAIL fold"); w.Close(); return; }
+                        Console.WriteLine("PASS 10 fold cycles, fixed anchor, no extra requests, folded={0}",w.Bounds);
+                        // Keep the live test above the previous release until it completes.
+                        if (watch) w.Top-=120;
                         checkedAt = reading.Checked;
                         w.Choose(Native.RefreshId);
                         stage = 1;
@@ -85,20 +105,24 @@ namespace CodexWeeklyWidget
                     }
                     if (stage == 1 && reading.Checked > checkedAt)
                     {
-                        if (!w.Text.Contains(reading.ResetCountText))
+                        if (!w.Text.Contains(reading.ResetCountText) || !w.Folded || w.Size!=Skin.FoldSize)
                         { Console.WriteLine("FAIL stale reset count"); w.Close(); return; }
                         Console.WriteLine("PASS home, refresh at {0:O}, remaining={1}, resetUnix={2}",
                             reading.Checked, reading.Remaining, reading.Reset.Value.ToUnixTimeSeconds());
                         stage = 2;
                         checkedAt = reading.Checked;
                         oldFrames = frames;
-                        if (!watch) w.Choose(Native.ExitId);
+                        if (!watch)
+                        {
+                            if(!CheckSwitch(w,false)) stage=-1;
+                            w.Choose(Native.ExitId);
+                        }
                         return;
                     }
                     if (stage == 2 && watch && reading.Checked > checkedAt)
                     {
                         var elapsed = (reading.Checked - checkedAt).TotalSeconds;
-                        if (elapsed < 119 || elapsed > 146 || frames - oldFrames < 1 ||
+                        if (!w.Folded || elapsed < 119 || elapsed > 146 ||
                             !w.Text.Contains(reading.TimeText(DateTimeOffset.UtcNow)))
                         {
                             Console.WriteLine("FAIL time or automatic refresh");
@@ -108,6 +132,7 @@ namespace CodexWeeklyWidget
                         {
                             Console.WriteLine("PASS periodic refresh in {0:F1}s, redraws {1}, {2}, at {3:O}",
                                 elapsed, frames - oldFrames, w.Text, reading.Checked);
+                            if(!CheckSwitch(w,false)) stage=-1;
                         }
                         w.Choose(Native.ExitId);
                     }

@@ -63,9 +63,9 @@ namespace CodexWeeklyWidget
             }
         }
 
-        internal const uint RefreshId = 1, HomeId = 2, ExitId = 3;
+        internal const uint RefreshId = 1, HomeId = 2, ExitId = 3, FoldId = 4;
 
-        internal static uint Popup(IntPtr owner, Point cursor, Quota data, bool busy)
+        internal static uint Popup(IntPtr owner, Point cursor, Quota data, bool busy, bool folded)
         {
             var menu = CreatePopupMenu();
             if (menu == IntPtr.Zero) return 0;
@@ -78,9 +78,12 @@ namespace CodexWeeklyWidget
                     data.Message;
                 AppendMenu(menu, 1, UIntPtr.Zero, last);
                 AppendMenu(menu, 1, UIntPtr.Zero, reset);
+                if (folded && data.Reset.HasValue)
+                    AppendMenu(menu, 1, UIntPtr.Zero, "초기화까지  " + data.TimeText(DateTimeOffset.UtcNow));
                 if (data.Remaining.HasValue)
                     AppendMenu(menu, 1, UIntPtr.Zero, data.ResetCountText);
                 AppendMenu(menu, 0x800, UIntPtr.Zero, null);
+                AppendMenu(menu, 0, (UIntPtr)FoldId, folded ? "펼치기" : "접기");
                 AppendMenu(menu, busy ? 1U : 0U, (UIntPtr)RefreshId, busy ? "조회 중…" : "새로고침");
                 AppendMenu(menu, 0, (UIntPtr)HomeId, "기본 위치로 이동");
                 AppendMenu(menu, 0x800, UIntPtr.Zero, null);
