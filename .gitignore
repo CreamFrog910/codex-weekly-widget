@@ -1,0 +1,47 @@
+# Local originals, earlier builds, source artwork and desktop captures
+/CodexWeeklyWidget*/
+/Codex_Weekly_Widget/
+/CodexWidget-Mockups/
+verification/
+*.psd
+*.psb
+*.png
+!/assets/Bar.png
+!/assets/Duration.png
+!/assets/Full.png
+!/assets/Panel.png
+!/assets/Percent.png
+!/assets/ResetBadge.png
+!/assets/Unavailable.png
+!/docs/expanded.png
+!/docs/folded.png
+
+# Build and development output
+*.exe
+*.pdb
+*.dll
+*.obj
+*.log
+*.tmp
+*.zip
+*.bundle
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+
+# Local account data and credentials
+.codex/
+.env
+.env.*
+auth.json
+credentials*.json
+secrets*.json
+*.key
+*.pem
+*.pfx
+*.p12
