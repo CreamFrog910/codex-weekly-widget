@@ -11,8 +11,6 @@
 
 # Windows quota widgets
 
-**[Anthropic use restrictions](CONTRIBUTING.md)** · No Anthropic tools in project work. The policy also restricts use of project materials by Anthropic and its agents.
-
 See your remaining quota and time until reset above other windows. The ZIP contains both widgets’ source code from `main`. [Build the EXE locally](#build-requirements) for the widget you choose.
 
 | Choose | What you get | Interface |
