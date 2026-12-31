@@ -15,6 +15,11 @@ verification/
 !/assets/Unavailable.png
 !/docs/expanded.png
 !/docs/folded.png
+!/docs/multi/en-2-expanded.png
+!/docs/multi/ko-2-expanded.png
+!/docs/multi/2-folded.png
+!/docs/multi/settings-en.png
+!/docs/multi/settings-ko.png
 
 # Build and development output
 *.exe

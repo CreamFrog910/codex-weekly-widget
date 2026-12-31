@@ -1,19 +1,30 @@
 [English](README.md) | [한국어](README.ko.md)
 
-# Codex Weekly Widget
+**[Multi 2.0.0](ToolboxUsageMulti/README.md)** · [Download source ZIP](https://github.com/CreamFrog910/codex-weekly-widget/archive/refs/heads/main.zip) · [Release notes](#multi-release-notes) · [Build](#build-requirements)
 
-Choose an always-on-top Windows widget to see your remaining quota and the time until reset. This repository contains the source for both widgets. Each build script creates its own executable.
+<p align="center">
+  <img src="docs/multi/en-2-expanded.png" align="middle" alt="Expanded Multi showing 64% of the weekly Codex quota and 92.4% of the five-hour Gemini quota remaining, with reset countdowns">
+  <img src="docs/multi/2-folded.png" align="middle" alt="Folded Multi showing the same two bars and percentages">
+  <br>
+  Multi demo · Expanded and folded
+</p>
+
+# Windows quota widgets
+
+See your remaining quota and time until reset above other windows. The ZIP contains both widgets’ source code from `main`. [Build the EXE locally](#build-requirements) for the widget you choose.
 
 | Choose | What you get | Interface |
 | --- | --- | --- |
-| [Original widget 1.4.0](#original-widget) | A single weekly Codex bar with a countdown and reset credits | Korean |
+| [Codex Weekly Widget 1.4.0](#original-widget) | A single weekly Codex bar with a countdown and reset credits | Korean |
 | [Toolbox Usage Multi 2.0.0](ToolboxUsageMulti/README.md) | 1–10 bars for five-hour and weekly limits across Codex, Gemini Models and Claude + GPT | English or Korean |
 
 To try the controls without signing in or reading account usage, start with the [Multi demo](#multi-demo).
 
 ## Build requirements
 
-Use Windows x64, .NET Framework 4.8 and the C# compiler from Visual Studio 2022 Build Tools. Run the PowerShell commands below from the repository root. Both scripts compile from source without restoring NuGet packages. If the compiler is installed elsewhere, check `$csc` in the [original build script](build.ps1) or the [Multi build script](ToolboxUsageMulti/build.ps1).
+Use Windows x64, .NET Framework 4.8 and the C# compiler from Visual Studio 2022 Build Tools. Extract the ZIP and open PowerShell in the repository root, where you can see the `ToolboxUsageMulti` folder. Follow the steps for the [Multi demo](#multi-demo) or the [original widget](#build-and-run).
+
+Both scripts compile from source without restoring NuGet packages. If the compiler is installed elsewhere, check `$csc` in the [original build script](build.ps1) or the [Multi build script](ToolboxUsageMulti/build.ps1).
 
 **Live readings are optional in Multi.** The demo works offline. For live Codex readings, install the Codex desktop app for the current Windows user and sign in. For Google bars, sign in to Google Antigravity CLI at `$env:USERPROFILE\AppData\Local\agy\bin\agy.exe`. Multi checks each provider independently.
 
@@ -87,7 +98,19 @@ The [source](src/) handles quota readings, rendering and Windows controls. The [
 
 The regular build and `-Test` skip the live checks. `-BlackTest` requires the exact SHA-256 hash specified in [BlackWindow.cs](tests/BlackWindow.cs) and saves comparison images under `verification/`. These images and live console output can contain account usage. Keep them local along with original PSDs, personal screenshots, build outputs and account files.
 
+## Multi release notes
+
+**2.0.0** is the version in the [Multi source](ToolboxUsageMulti/src/Program.cs). It runs independently of the original widget. There is no 2.0.0 Git tag or prebuilt release.
+
+- Arrange 1–10 bars for five-hour or weekly limits. Drag a handle in the expanded widget or use the keyboard in settings.
+- Track Codex and Google Antigravity together. Bars for the same provider share one reading per refresh, even if they show different periods.
+- Switch between English and Korean. Try layouts with sample data in the offline demo without changing your live settings.
+
+See the [Multi guide](ToolboxUsageMulti/README.md) for controls and [offline verification](ToolboxUsageMulti/VERIFY.md) for test results.
+
 ## Original widget history
+
+For the original widget alone, [download the v1.4.0 source ZIP](https://github.com/CreamFrog910/codex-weekly-widget/archive/refs/tags/v1.4.0.zip). Extract it and follow [Build and run](#build-and-run) in the extracted folder.
 
 | Git tag | Change |
 | --- | --- |

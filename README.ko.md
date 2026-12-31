@@ -1,19 +1,30 @@
 [English](README.md) | [한국어](README.ko.md)
 
-# Codex 주간 한도 위젯
+**[Multi 2.0.0](ToolboxUsageMulti/README.ko.md)** · [소스 ZIP 다운로드 (main)](https://github.com/CreamFrog910/codex-weekly-widget/archive/refs/heads/main.zip) · [릴리스 노트](#multi-릴리스-노트) · [빌드 방법](#빌드-준비)
 
-Windows 바탕화면에서 **남은 한도**와 **초기화까지 남은 시간**을 다른 창 위에 표시합니다. 두 위젯의 소스와 빌드 스크립트가 따로 있어 원하는 위젯의 실행 파일만 만들 수 있습니다.
+<p align="center">
+  <img src="docs/multi/ko-2-expanded.png" align="middle" alt="Codex 주간 한도 64%와 Gemini 5시간 한도 92.4%가 남은 상태에서 초기화까지의 시간을 함께 표시한 Multi 펼침 화면">
+  <img src="docs/multi/2-folded.png" align="middle" alt="같은 두 한도의 막대와 잔여율만 표시한 Multi 접힘 화면">
+  <br>
+  Multi 모의 화면 · 펼침과 접힘
+</p>
 
-| 위젯 | 표시할 수 있는 한도 | 화면 언어 |
+# Windows 한도 위젯
+
+**남은 한도**와 **초기화까지 남은 시간**을 다른 창 위에 표시합니다. ZIP에는 `main` 브랜치의 두 위젯 소스가 들어 있습니다. 원하는 위젯의 [실행 파일을 직접 빌드](#빌드-준비)하세요.
+
+| 위젯 | 표시할 수 있는 한도 | 언어 |
 | --- | --- | --- |
-| [기존 위젯 1.4.0](#기존-위젯) | Codex 주간 한도 한 줄, 초기화까지 남은 시간과 사용 가능한 초기화 횟수 | 한국어 |
+| [Codex 주간 한도 위젯 1.4.0](#기존-위젯) | Codex 주간 한도 한 줄, 초기화까지 남은 시간과 사용 가능한 초기화 횟수 | 한국어 |
 | [Toolbox Usage Multi 2.0.0](ToolboxUsageMulti/README.ko.md) | 사용량 바 1~10개로 Codex, Gemini Models, Claude + GPT의 5시간·주간 한도 확인 | 한국어·영어 |
 
 로그인이나 계정 조회 없이 조작해 보려면 [Multi 모의 실행](#multi-모의-실행)부터 시작하세요.
 
 ## 빌드 준비
 
-Windows x64에서 .NET Framework 4.8과 Visual Studio 2022 Build Tools의 C# 컴파일러를 사용합니다. 아래 PowerShell 명령은 모두 저장소 루트에서 실행합니다. 두 스크립트 모두 별도 NuGet 패키지 복원 없이 소스를 빌드합니다. 컴파일러 설치 위치가 다르면 [기존판 빌드 스크립트](build.ps1)나 [Multi 빌드 스크립트](ToolboxUsageMulti/build.ps1)의 `$csc` 경로를 확인하세요.
+Windows x64에서 .NET Framework 4.8과 Visual Studio 2022 Build Tools의 C# 컴파일러를 사용합니다. ZIP의 압축을 풀고 `ToolboxUsageMulti` 폴더가 보이는 저장소 루트에서 PowerShell을 여세요. [Multi 모의 실행](#multi-모의-실행) 또는 [기존 위젯 빌드와 실행](#빌드와-실행)으로 이어가세요.
+
+두 스크립트 모두 별도 NuGet 패키지 복원 없이 소스를 빌드합니다. 컴파일러 설치 위치가 다르면 [기존판 빌드 스크립트](build.ps1)나 [Multi 빌드 스크립트](ToolboxUsageMulti/build.ps1)의 `$csc` 경로를 확인하세요.
 
 **Multi 모의 실행은 오프라인에서도 가능합니다.** 실제 Codex 한도를 보려면 현재 Windows 사용자로 Codex 데스크톱 앱을 설치하고 로그인하세요. Google 한도를 보려면 `$env:USERPROFILE\AppData\Local\agy\bin\agy.exe`에 설치된 Google Antigravity CLI에 로그인하세요. Multi는 두 공급자의 한도를 따로 조회합니다.
 
@@ -87,7 +98,19 @@ Windows x64에서 .NET Framework 4.8과 Visual Studio 2022 Build Tools의 C# 컴
 
 일반 빌드와 `-Test`에는 실제 계정 검사가 포함되지 않습니다. `-BlackTest`는 기준 파일의 SHA-256이 [BlackWindow.cs](tests/BlackWindow.cs)에 지정된 값과 일치해야 하며, 비교 이미지는 `verification/`에 저장합니다. 실제 조회 로그와 비교 이미지에는 계정 수치가 들어갈 수 있습니다. 이 자료와 원본 PSD, 사용자 캡처, 빌드 결과, 계정 파일은 로컬에서만 관리하세요.
 
+## Multi 릴리스 노트
+
+**2.0.0**은 [Multi 소스](ToolboxUsageMulti/src/Program.cs)에 표시된 버전입니다. 기존 위젯과 별도로 실행할 수 있습니다. 2.0.0 전용 Git 태그와 배포용 실행 파일은 없습니다.
+
+- 5시간·주간 한도를 바 1~10개로 구성합니다. 펼친 위젯에서 손잡이를 끌거나 설정창에서 키보드로 순서를 바꿀 수 있습니다.
+- Codex와 Google Antigravity 한도를 함께 확인합니다. 같은 공급자의 바는 표시 기간이 달라도 한 번의 조회 결과를 공유합니다.
+- 한국어와 영어를 전환할 수 있습니다. 모의 실행에서는 일반 설정을 바꾸지 않고 예시 수치로 배치를 시험할 수 있습니다.
+
+자세한 조작은 [Multi 사용 안내서](ToolboxUsageMulti/README.ko.md), 시험 결과는 [오프라인 검증 보고서(영문)](ToolboxUsageMulti/VERIFY.md)에서 확인하세요.
+
 ## 기존 위젯의 버전별 변경점
+
+기존 위젯만 필요하면 [v1.4.0 소스 ZIP](https://github.com/CreamFrog910/codex-weekly-widget/archive/refs/tags/v1.4.0.zip)을 받으세요. 압축을 푼 폴더에서 [빌드와 실행](#빌드와-실행) 절차를 따르면 됩니다.
 
 | Git 태그 | 변경점 |
 | --- | --- |

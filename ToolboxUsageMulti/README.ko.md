@@ -1,5 +1,14 @@
 [English](README.md) | [한국어](README.ko.md)
 
+**[Multi 2.0.0](src/Program.cs)** · [소스 ZIP 다운로드 (main)](https://github.com/CreamFrog910/codex-weekly-widget/archive/refs/heads/main.zip) · [릴리스 노트](#릴리스-노트) · [빌드 방법](#빌드와-모의-실행)
+
+<p align="center">
+  <img src="../docs/multi/ko-2-expanded.png" align="middle" alt="Codex 주간 한도 64%와 Gemini 5시간 한도 92.4%가 남은 상태에서 초기화까지의 시간을 함께 표시한 Multi 펼침 화면">
+  <img src="../docs/multi/2-folded.png" align="middle" alt="같은 두 한도의 막대와 잔여율만 표시한 Multi 접힘 화면">
+  <br>
+  Multi 모의 화면 · 펼침과 접힘
+</p>
+
 # Toolbox Usage Multi 2.0.0
 
 Windows 바탕화면의 위젯 하나에 **사용량 바 1~10개**를 세로로 배치합니다. 처음에는 위에 **Codex 주간**, 아래에 **Gemini Models 5시간**이 보입니다. 각 바는 남은 한도를 표시합니다. 계정 조회 없이 모의 실행으로 먼저 조작해 볼 수 있습니다.
@@ -8,7 +17,7 @@ Codex 주간 한도만 간단히 보려면 [기존 위젯 안내](../README.ko.m
 
 ## 빌드와 모의 실행
 
-**Windows x64**, **.NET Framework 4.8**, **Visual Studio 2022 Build Tools**의 C# 컴파일러를 사용합니다. `ToolboxUsageMulti` 폴더에서 PowerShell을 엽니다. 이미 Multi를 사용 중이라면 다시 빌드하기 전에 종료하세요.
+**Windows x64**, **.NET Framework 4.8**, **Visual Studio 2022 Build Tools**의 C# 컴파일러를 사용합니다. ZIP에는 `main` 브랜치의 두 위젯 소스가 함께 들어 있습니다. 압축을 풀고 `ToolboxUsageMulti` 폴더에서 PowerShell을 열어 Multi 실행 파일을 만드세요. 이미 Multi를 사용 중이라면 다시 빌드하기 전에 종료하세요.
 
 ```powershell
 .\build.ps1
@@ -38,6 +47,8 @@ Codex 주간 한도만 간단히 보려면 [기존 위젯 안내](../README.ko.m
 
 ## 바 편집과 이동
 
+![기본 바 두 개에 이동 손잡이, 공급자, 모델 또는 그룹, 한도 기간, 삭제 버튼이 보이는 모의 실행 설정창](../docs/multi/settings-ko.png)
+
 1. 위젯을 **우클릭**해 설정을 엽니다. **+ 바 추가**로 Codex 5시간 행을 만든 뒤 공급자, 모델 또는 그룹, 한도 기간을 고릅니다. 같은 조합도 여러 번 넣을 수 있습니다.
 2. `−`를 누르면 해당 행만 삭제됩니다. 1개일 때는 삭제, 10개일 때는 추가가 비활성화됩니다. 목록을 스크롤해도 새로고침·바탕색·언어·닫기·종료 버튼은 제자리에 있습니다.
 3. 설정창에서 `≡` 손잡이를 끌어 삽입선 위치에 놓습니다. 목록 위아래 가장자리에 잠시 머무르면 자동으로 스크롤됩니다. 손잡이에 초점을 둔 뒤 `↑` 또는 `↓`를 눌러도 됩니다. 행 안에서 선택 목록이 닫혀 있으면 `Alt+↑` 또는 `Alt+↓`도 쓸 수 있습니다.
@@ -60,3 +71,11 @@ Codex 주간 한도만 간단히 보려면 [기존 위젯 안내](../README.ko.m
 - 이전판으로 돌아가려면 Multi를 종료하고 기존 실행 파일을 여세요. Smooth를 사용했다면 원래 폴더의 `ToolboxUsageClear.exe`를 열면 됩니다. Multi는 기존 파일·바로가기·설정을 그대로 두고 이전 설정을 가져오지 않습니다.
 
 시험 명령, 화면 크기, 검증 범위와 로컬 예시 생성 방법은 [오프라인 검증 보고서(영문)](VERIFY.md)에 정리했습니다.
+
+## 릴리스 노트
+
+**Multi 2.0.0**은 [기존 Codex 주간 위젯](../README.ko.md)과 별도로 실행할 수 있습니다. 2.0.0은 `main` 브랜치의 소스 버전이며, 별도의 Git 태그와 배포용 실행 파일은 없습니다.
+
+- 한 창에 Codex와 Google 사용량 바를 1~10개 배치할 수 있습니다. 위젯에서 끌거나 설정창에서 키보드로 순서를 바꿀 수 있습니다.
+- 5시간 한도와 주간 한도를 함께 볼 수 있습니다. 같은 공급자의 바는 한 번 조회한 결과를 함께 씁니다.
+- 모의 실행으로 배치를 미리 확인할 수 있습니다. 모의 설정은 실제 사용량을 표시하는 위젯과 따로 저장됩니다.
