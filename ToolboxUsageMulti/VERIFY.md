@@ -1,35 +1,43 @@
-# Multi 2.0.0 오프라인 검증
+# Offline verification of Toolbox Usage Multi 2.0.0
 
-Windows x64에서 실행했습니다. 실제 계정, 사용량, 외부 공급자 프로세스와 사용자 위젯은 시험에 사용하지 않았습니다.
+[English guide](README.md) | [Korean guide](README.ko.md)
 
-| 대상 | SHA256 |
+This report records the original Windows x64 verification run for Multi 2.0.0. The tests used synthetic readings, isolated demo windows and local test processes. They did not access live accounts, query real usage, start provider clients or interact with a user's running widget.
+
+## Reference files
+
+| File from the verification run | SHA-256 |
 | --- | --- |
-| ToolboxUsageMulti.exe 2.0.0.0 | 98F5569E19FB7F1E84DF10AF59BF8F38A5F3173B5A47CF634CC7C9E3D53F84E9 |
-| assets/Widget.ico | 1EA441BBDE09A4CA245B5D7A49C5507F82D8FD2EDFED2FD5CEEC810B17451B2C |
-| 기존 Smooth 1.9.1.0 | 8B9F1674849B1C0B5B415DDEFDAC19264220049F5F5BF3431B7C4B0B101871EF |
+| `ToolboxUsageMulti.exe` 2.0.0.0 | `98F5569E19FB7F1E84DF10AF59BF8F38A5F3173B5A47CF634CC7C9E3D53F84E9` |
+| `assets/Widget.ico` | `1EA441BBDE09A4CA245B5D7A49C5507F82D8FD2EDFED2FD5CEEC810B17451B2C` |
+| Existing Smooth 1.9.1.0 executable | `8B9F1674849B1C0B5B415DDEFDAC19264220049F5F5BF3431B7C4B0B101871EF` |
 
-## 실행한 검사
+The hashes identify the files checked in that environment. The repository includes the icon and source files. Build the Multi executable locally. Smooth was an existing installation used to check that the earlier version remained intact.
 
-- **파일 분리** — 새 프로세스명·버전·매니페스트·뮤텍스·이벤트 이름을 사용합니다. 소스와 세 줄 게이지 ICO로 재빌드하여 같은 EXE 및 ICO 지문을 확인했습니다. 기존 Smooth의 실행 파일 및 바로가기 지문은 유지됐습니다.
-- **저장과 복구** — 기본 2개, 1·2·5·10개 왕복, 순서·고유 ID·언어·색상·선택 보존, 깊은 복사, 동일 선택 중복, 0·11개 및 중복 ID 거절, 손상·과대 파일의 사본 복구를 검사했습니다.
-- **조회** — 합성 JSONL 자식 프로세스에서 초기화와 한도 읽기, 인증 해제·계정 변경 뒤 늦은 응답 차단을 확인했습니다. 300분·10,080분 창이 뒤바뀐 경우, 누락, 충돌, 실제 0%에 해당하는 합성값과 잘못된 수치를 구분합니다. Google 합성 자료로 그룹·개별 모델 대응과 상충하는 소속 정보를 검사했습니다.
-- **공유** — 10행 혼합 및 같은 선택 10개로 수동·정기·재활성화 조회를 검사했습니다. 활성 공급자별 한 주기 1회, 중복 0회입니다. 초기화 시각·오류 재확인·만료·진행 중 취소·백그라운드 응답 폐기와 다른 공급자 유지도 검사했습니다.
-- **실제 창** — 120 DPI에서 격리된 WinForms 모의 창의 자체 핸들로 마우스와 키보드 메시지를 보냈습니다. 양쪽 그립을 위아래로 끌기, 설정창 첫 행과 마지막 행 사이 자동 스크롤, 손잡이 중앙끼리 이동, 창 이동과 접기 구분, 추가·삭제 제한, 선택, 하단 고정, 9색, 한영 전환, 재시작, 설정만 닫기와 위젯 종료를 확인했습니다. 최종 설정 시험은 4회 연속 통과했습니다. 자동 스크롤 시험에서 그립을 잡는 동안 해당 창으로 전달되는 별도의 마우스 이동 메시지만 시험 코드에서 걸렀습니다. 실제 WinForms 타이머를 사용했습니다.
-- **실행 파일** — 배포 EXE의 격리 복제본을 모의 인수로 실행했습니다. 최초 한 줄 120×26, 일반 모의 2행 258×112, 10행 저장 후 재실행 258×512를 검증했습니다. 모의 전용 폴더와 단독 실행의 무저장, 정상 종료, 16개 아이콘 크기를 확인했습니다.
-- **합성 렌더** — 실제 위젯에 쓰는 렌더러에 96·120·144·192 DPI, 언어 2개, 배경 9개, 행 수 4종, 접힘·펼침을 적용한 576개 조합을 검사했습니다. 모델명과 기간·오류 사례를 포함해 글자 경계 6,598건과 총 1,762,487개 조건을 확인했습니다. 하나의 연결된 외곽선, 막대 상하 대칭, 흰 눈금 위치, 숫자 오른쪽 정렬, 4.5 이상 글자 명암비, 클릭 영역 분리를 포함합니다.
+## Results
 
-| 바 개수 | 펼침 | 접힘 |
+- **Isolation and rebuild.** Multi used its own process name, version, manifest, mutexes and events. Regenerating the three-bar icon and rebuilding the executable produced matching SHA-256 hashes. The existing Smooth executable and shortcut hashes stayed unchanged.
+- **Preferences and recovery.** The tests checked the two default bars, then saved and restored 1, 2, 5 and 10 bars. They verified order, unique IDs, language, color, selections, deep copies and repeated selections. They rejected lists with 0 or 11 bars and duplicate IDs, and recovered from the backup when the main file was damaged or oversized.
+- **Provider data.** A local test process exchanged JSON Lines messages for initialization and quota reads. The tests rejected late responses after sign-out or an account change. They covered the 300-minute and 10,080-minute windows in either order, missing or conflicting windows, zero remaining quota and invalid values. Google fixtures covered groups, individual models and conflicting group membership.
+- **Shared readings.** Both a mixed ten-bar layout and ten identical selections used one read per active provider per cycle, with zero duplicates. Tests covered manual and scheduled checks, reactivation, early resets, retries, expiry, cancellation during a read, discarded late results and continued operation of the other provider.
+- **Window interaction.** At 120 DPI the tests sent mouse and keyboard messages to the handles of isolated WinForms demo windows. They dragged both types of handle in both directions, moved between handle centers and scrolled automatically between the first and last settings rows. They distinguished moving the window from folding it and checked add/remove limits, selections, fixed footer controls, nine colors, both languages, restart, closing settings and exiting the widget. The final settings test passed four consecutive runs. During auto-scroll the test code filtered unrelated mouse-move messages sent to that window while the handle was held. The actual WinForms timer drove scrolling.
+- **Executable launch.** An isolated copy of the built executable opened in demo mode. The folded capsule measured 120 × 26 pixels, the default two-bar window measured 258 × 112 and the window restored with ten bars measured 258 × 512. Tests confirmed separate demo storage, no persistent capsule settings, clean exit and all 16 embedded icon sizes.
+- **Rendering.** The production renderer processed 576 combinations of 96, 120, 144 and 192 DPI, two languages, nine backgrounds, four bar counts and two view modes. Including additional model names, periods and error cases, the run measured 6,598 text bounds and performed 1,762,487 checks. These covered a continuous outline, vertical symmetry of each bar, white tick placement, right-aligned percentages, text contrast of at least 4.5:1 and separate click targets.
+
+### Window dimensions in physical pixels
+
+| Bars | Expanded | Folded |
 | --- | --- | --- |
 | 1 | 258 × 62 | 120 × 26 |
 | 2 | 258 × 112 | 120 × 42 |
 | 5 | 258 × 262 | 120 × 90 |
 | 10 | 258 × 512 | 120 × 170 |
 
-실제 디스플레이는 125%입니다. 다른 배율은 렌더러 입력으로 시험했습니다. 위젯은 원래의 물리 픽셀 크기를 유지합니다. 실제 마우스를 움직이거나 다른 배율의 모니터 간 이동, 계정 인증과 온라인 결과는 시험하지 않았습니다.
+The physical display ran at **125% (120 DPI)**. The other scaling factors were inputs to the renderer. The widget keeps its physical pixel dimensions. The run did not move a physical mouse, move windows between monitors with different scaling factors, authenticate accounts or check online results.
 
-## 재현
+## Repeat the checks
 
-Visual Studio 2022 Build Tools의 Roslyn과 Windows .NET Framework 4.x가 있는 환경에서 이 폴더의 PowerShell로 실행합니다. 실행 파일을 다시 빌드할 때는 Multi를 종료해 두세요. 실행 중인 모의판이 있으면 LaunchTest는 타 인스턴스를 제어하지 않도록 중단합니다.
+Use PowerShell in the `ToolboxUsageMulti` folder on Windows x64 with .NET Framework 4.8 and the Roslyn compiler from Visual Studio 2022 Build Tools. Exit Multi before rebuilding. The launch test stops if the corresponding demo mode is already running, so it will not control an existing instance.
 
 ```powershell
 .\build.ps1
@@ -39,11 +47,15 @@ Visual Studio 2022 Build Tools의 Roslyn과 Windows .NET Framework 4.x가 있는
 .\build.ps1 -LaunchTest
 ```
 
-아이콘 재생성까지 포함하려면 첫 명령을 `.\build.ps1 -Icon`으로 바꿉니다. 시험용 바이너리와 임시 설정은 `tmp` 아래에만 생성합니다. `proof`는 실행 시 필요한 자원이 아니며 로컬 증거만 담습니다.
+The first command builds the executable used by `-LaunchTest`. To regenerate the icon as well, replace that command with `.\build.ps1 -Icon`. This rewrites `assets/Widget.ico` from [WidgetIcon.cs](assets/WidgetIcon.cs). The test switches build separate programs under `tmp/`, which also holds temporary preferences.
 
-## 화면 자료
+## Local examples
 
-[기본 2행](proof/ko-2-expanded.png) · [5행](proof/ko-5-expanded.png) · [10행 펼침](proof/ko-10-expanded.png) · [10행 접힘](proof/ko-10-folded.png) · [밝은 바탕](proof/ko-10-expanded-light.png) · [삽입선](proof/insertion.png) · [오류와 미지원](proof/ko-states.png)
+The test runs generate the following examples in `proof/`. These local images are excluded from Git. The widget runs without them.
 
-[한국어 설정](proof/settings-ko.png) · [영어 설정](proof/settings-en.png) · [10행 하단](proof/settings-ten.png) · [실행 아이콘](proof/icon.png)
-
+| Command option | Examples in `proof/` |
+| --- | --- |
+| `-Visual` | Default two bars `ko-2-expanded.png`, five bars `ko-5-expanded.png`, ten bars `ko-10-expanded.png` and `ko-10-folded.png` |
+| `-Visual` | Light background `ko-10-expanded-light.png`, insertion line `insertion.png`, errors and unsupported periods `ko-states.png` |
+| `-SettingsTest` | Korean and English settings `settings-ko.png` and `settings-en.png`, bottom of the ten-bar list `settings-ten.png` |
+| `-LaunchTest` | Extracted executable icon `icon.png` |

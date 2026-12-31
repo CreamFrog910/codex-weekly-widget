@@ -1,37 +1,62 @@
+[English](README.md) | [한국어](README.ko.md)
+
 # Toolbox Usage Multi 2.0.0
 
-한 위젯에 1~10개의 사용량 바를 세로로 배치합니다. 처음에는 **Codex 주간**과 **Gemini Models 5시간**이 보입니다. 먼저 `모의 실행.cmd`를 열면 계정 조회 없이 조작해 볼 수 있습니다.
+Keep **1–10 quota bars** in one Windows desktop widget. The default view shows **Codex weekly** above **Gemini Models 5-hour**. Each bar shows how much quota remains. You can try every control with sample data before connecting a provider.
 
-## 실행
+For a smaller feature set focused on the Codex weekly limit, see the [original widget](../README.md).
 
-| 파일 | 시작 화면 | 저장 위치 |
-| --- | --- | --- |
-| `ToolboxUsageMulti.exe` | 로그인된 공급자의 읽기 전용 사용량을 자동 확인 | `data` |
-| `모의 실행.cmd` | 합성 수치를 쓰는 DEMO | `demo` |
-| `Codex 한 줄 실행.cmd` | Codex 주간 한 줄로 접어서 시작 | 종료할 때까지 메모리에만 유지 |
-| `Codex 한 줄 모의 실행.cmd` | 같은 형태의 DEMO | 종료할 때까지 메모리에만 유지 |
+## Build and try the demo
 
-기본판과 한 줄판, 일반과 모의 실행은 각기 구분됩니다. 같은 기본 모드를 다시 실행하면 열린 창에 새로고침을 요청합니다. 한 줄판을 다시 실행하면 기존 한 줄 창을 유지합니다. 일반 실행은 지원하는 공급자 앱이 이미 설치되어 있고 로그인되어 있어야 합니다. 자동 설치·로그인이나 대화 생성은 하지 않습니다.
+Use **Windows x64**, **.NET Framework 4.8** and the **Visual Studio 2022 Build Tools** C# compiler. Open PowerShell in the `ToolboxUsageMulti` folder. If you already have Multi open, exit it before rebuilding.
 
-## 바 편집과 이동
+```powershell
+.\build.ps1
+.\ToolboxUsageMulti.exe --demo
+```
 
-1. 위젯을 **우클릭**해 설정을 엽니다. **+ 바 추가**로 Codex 5시간 행을 만든 뒤 공급자, 모델 또는 그룹, 한도 기간을 고릅니다. 같은 조합도 여러 번 넣을 수 있습니다.
-2. **−**는 해당 행만 삭제합니다. 1개일 때 삭제, 10개일 때 추가가 비활성화됩니다. 목록에서 스크롤해도 새로고침·언어·바탕색·닫기·종료는 고정됩니다.
-3. 설정창에서 **≡**를 끌어 삽입선 위치에 놓습니다. 목록 위아래 가장자리에 잠시 머무르면 자동 스크롤됩니다. 키보드로는 손잡이에 초점을 둔 뒤 ↑ 또는 ↓를 누릅니다. 행 안에서 Alt+↑ 또는 Alt+↓도 쓸 수 있습니다.
-4. 펼친 위젯에서는 **막대 왼쪽의 ≡**로 바로 순서를 바꿉니다. 위쪽 아이콘은 전체 접기, 접힌 바는 펼치기입니다. 나머지 영역을 끌면 창이 이동합니다.
-5. 바에 마우스를 올리면 전체 모델명과 기간, 공유 범위, 관측 시각, 확인 가능한 초기화 정보를 봅니다. 흰 눈금은 해당 기간에서 초기화까지 남은 시간의 비율입니다. 바와 숫자는 남은 사용량입니다.
+The first command builds the executable in this folder. If the compiler is missing, check the Roslyn path in [build.ps1](build.ps1). The second command starts an offline demo with sample readings. On first launch the interface is in Korean. **Right-click** the widget and choose **언어 · English** to switch to English.
 
-## 수치 읽기
+## Choose a launch mode
 
-- OpenAI의 Codex 5시간과 주간은 한 계정 응답에서 각각 300분과 10,080분 창만 사용합니다.
-- Google의 Gemini Models와 Claude + GPT 그룹은 5시간·주간 창을 구분합니다. 개별 모델은 응답에서 해당 그룹 소속이 확인됐을 때만 그룹 값을 표시합니다. 펼친 화면의 연결 고리는 이 공유 관계를 뜻합니다. 모델명이 길면 화면에는 약칭, 도움말에는 전체 이름을 표시합니다.
-- 같은 한도를 여러 번 표시해도 총량은 늘지 않습니다. 지원하지 않는 기간은 **미지원**, 모델 소속을 확인할 수 없으면 **연결 미확인**, 실제 소진은 **0%**입니다. 오류나 만료를 0%로 바꾸지 않습니다.
-- 표시 중인 공급자마다 한 주기에 한 번만 조회합니다. 정상 갱신은 120초, 실패 재확인은 60초입니다. 더 이른 초기화 시각이 있으면 그때 재확인합니다. 5분이 지난 관측은 만료 처리합니다. 마지막 바를 지운 공급자는 조회를 중단합니다.
+After building, open a file in this folder or pass the corresponding options to `ToolboxUsageMulti.exe`.
 
-## 종료 및 원복
+| File | Options | Initial view | Preferences |
+| --- | --- | --- | --- |
+| `ToolboxUsageMulti.exe` | None | Live readings for your saved bars | `data/` |
+| `모의 실행.cmd` | `--demo` | Sample readings for your demo bars | `demo/` |
+| `Codex 한 줄 실행.cmd` | `--capsule` | One folded Codex weekly bar with live data | In memory until exit |
+| `Codex 한 줄 모의 실행.cmd` | `--demo --capsule` | The same folded bar with sample data | In memory until exit |
 
-- **설정 닫기**와 X는 설정창만 닫습니다. **위젯 종료**는 현재 위젯과 직접 시작한 조회 작업을 종료합니다. Shift+우클릭 메뉴에서도 종료와 기본 위치 복원이 가능합니다.
-- 일반·모의 설정은 각 폴더의 `settings.json`과 최신 사본 `settings.bak`에 저장합니다. 바별 식별자·순서·표시 선택과 언어·색상만 저장합니다. 주 파일을 읽지 못하면 사본을 먼저 사용합니다.
-- 이전 버전으로 돌아가려면 Multi를 종료하고 기존 Smooth 폴더의 `ToolboxUsageClear.exe`를 여세요. 기존 폴더, 실행 파일, 설정과 바로가기를 그대로 유지합니다. Multi는 기존 설정을 읽거나 이전하지 않습니다.
+The four modes run independently. Reopening the same standard mode requests a refresh in its existing window. Reopening a capsule leaves the existing capsule as it is.
 
-빌드·검증 범위와 화면 예시는 [VERIFY.md](VERIFY.md)에 정리했습니다.
+### Live readings
+
+Sign in to each provider you want to display. Multi checks for the current Windows user's **Codex desktop app** and the signed **Google Antigravity CLI** at `$env:USERPROFILE\AppData\Local\agy\bin\agy.exe`. It reads Codex limits from the app server and Google limits through `agy usage --json`. You can remove a provider's bars if you only use the other one.
+
+The widget reads usage automatically. It does not install clients, sign you in, create conversations or change your active model or account settings. If a bar says **Check app** or **Sign in**, check that provider's installation or login, then select **Refresh** in settings.
+
+## Arrange the bars
+
+1. **Right-click** the widget to open settings. Select **+ Add bar** to create a Codex 5-hour bar. Choose a provider, model or group, and period. You can repeat the same selection.
+2. Select `−` to remove just that row. You must keep at least one bar and can add up to ten. Only the list scrolls, so the refresh, background, language, close and exit controls stay in reach.
+3. Drag `≡` to the insertion line. Pause near the top or bottom of the list to scroll. With the handle focused, press `↑` or `↓`. You can also use `Alt+↑` or `Alt+↓` within a row when its menus are closed.
+4. In the expanded widget, drag the `≡` handle on the left of a bar to reorder it. Click the icon above a bar to fold the whole widget. Click a folded bar to expand it. Drag elsewhere to move the window.
+5. Select one of nine background colors or choose **Custom…**. The language button switches between English and Korean.
+
+## Read the numbers
+
+The **bar and percentage** show remaining quota. The **white tick** shows the fraction of the period left until reset. Hover over a row for the full name, period, sharing details, reading time and available reset information, including Codex reset credits when supplied.
+
+- **OpenAI** — Multi looks for both Codex periods in one account response. It uses the 300-minute window for 5 hours and the 10,080-minute window for the week.
+- **Google** — Multi checks the 5-hour and weekly limits for the **Gemini Models** and **Claude + GPT** groups. An individual model shows its group's shared quota only when the response confirms membership. A chain icon marks that link in the expanded view. Long model names may be shortened on the bar.
+- Repeating a bar does not increase your quota. **Unsupported** means the selected period is unavailable. **Unverified** means Multi could not confirm the model's group. `0%` means the quota is exhausted. Errors and expired readings have their own labels.
+- Each widget reads each displayed provider once per refresh cycle, even with duplicate bars. Checks normally run every 120 seconds, with a retry after 60 seconds on failure or an earlier check at reset. Readings expire after five minutes or at reset, whichever comes first. Removing a provider's last bar stops its checks.
+
+## Exit, restore settings or switch back
+
+- **Close settings** and **X** close only the settings window. **Exit widget** closes this instance and stops its own checks. **Shift+right-click** also offers **Quit** and **Restore default position**.
+- Standard live and demo modes save bar IDs, order, selections, language and background color in their respective folders. Multi tries `settings.json`, then its backup `settings.bak`, then the defaults. These files contain no account readings.
+- To return to an earlier widget, exit Multi and open your previous executable. If you have Smooth, open `ToolboxUsageClear.exe` in its original folder. Multi leaves earlier files, shortcuts and settings in place and does not import them.
+
+See the [offline verification report](VERIFY.md) for test commands, display sizes, coverage and locally generated examples.

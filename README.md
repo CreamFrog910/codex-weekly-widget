@@ -1,22 +1,56 @@
-# Codex 주간 한도 위젯
+[English](README.md) | [한국어](README.ko.md)
 
-Windows 바탕화면에서 로그인한 Codex 계정의 **남은 주간 한도**와 **초기화까지 남은 시간**을 보여 주는 한국어 위젯입니다. 항상 위에 표시되며, 접으면 사용량 바와 남은 퍼센트만 보입니다.
+# Codex Weekly Widget
 
-| 기본 보기 · 258 × 94 px | 축소 보기 · 120 × 32 px |
+Choose an always-on-top Windows widget to see your remaining quota and the time until reset. This repository contains the source for both widgets. Each build script creates its own executable.
+
+| Choose | What you get | Interface |
+| --- | --- | --- |
+| [Original widget 1.4.0](#original-widget) | A single weekly Codex bar with a countdown and reset credits | Korean |
+| [Toolbox Usage Multi 2.0.0](ToolboxUsageMulti/README.md) | 1–10 bars for five-hour and weekly limits across Codex, Gemini Models and Claude + GPT | English or Korean |
+
+To try the controls without signing in or reading account usage, start with the [Multi demo](#multi-demo).
+
+## Build requirements
+
+Use Windows x64, .NET Framework 4.8 and the C# compiler from Visual Studio 2022 Build Tools. Run the PowerShell commands below from the repository root. Both scripts compile from source without restoring NuGet packages. If the compiler is installed elsewhere, check `$csc` in the [original build script](build.ps1) or the [Multi build script](ToolboxUsageMulti/build.ps1).
+
+**Live readings are optional in Multi.** The demo works offline. For live Codex readings, install the Codex desktop app for the current Windows user and sign in. For Google bars, sign in to Google Antigravity CLI at `$env:USERPROFILE\AppData\Local\agy\bin\agy.exe`. Multi checks each provider independently.
+
+Neither widget asks for a password or API key, spends reset credits, registers itself to start with Windows, or changes system security settings.
+
+## Multi demo
+
+```powershell
+.\ToolboxUsageMulti\build.ps1 -Test
+.\ToolboxUsageMulti\build.ps1
+.\ToolboxUsageMulti\ToolboxUsageMulti.exe --demo
+```
+
+The first command runs offline tests. The second builds the executable. The third opens a demo with sample data. On first launch, Multi shows the weekly Codex limit and the five-hour Gemini Models limit.
+
+- Right-click the widget and choose **언어 · English** to switch from the default Korean interface. Use **Add bar** to choose a provider, model or group, and period. Drag `≡` to reorder bars or use `−` to remove one. You can also change the background in settings.
+- The **percentage** shows the remaining quota. The white marker shows the fraction of time left in that period. Hover for details. A linked model shares its group's quota. Adding the same limit twice gives you two views of one allowance. Missing data and unsupported periods have their own states.
+- For **live data**, run `.\ToolboxUsageMulti\ToolboxUsageMulti.exe` without `--demo`. Add `--capsule` to either command to start with a single folded weekly Codex bar. Multi queries each displayed provider once per refresh.
+- Multi stores live and demo settings separately under `data` and `demo` beside the executable. Capsule changes last until exit. Choose **Exit widget** to stop the current instance. The settings window's `×` only closes settings.
+
+See the [Multi guide](ToolboxUsageMulti/README.md) for launchers, keyboard controls, shared limits and settings recovery. The [verification notes](ToolboxUsageMulti/VERIFY.md) cover offline tests and their limits.
+
+## Original widget
+
+The original Korean widget shows the weekly quota remaining for the signed-in Codex account. Fold it to keep just the bar and percentage on screen.
+
+| Expanded · 258 × 94 px | Folded · 120 × 32 px |
 | --- | --- |
-| ![기본 보기](docs/expanded.png) | ![축소 보기](docs/folded.png) |
+| ![Expanded Codex widget with 72% remaining](docs/expanded.png) | ![Folded Codex widget with 72% remaining](docs/folded.png) |
 
-위 이미지는 같은 예시 데이터로 그렸습니다. 주간 한도가 72% 남았고, 다음 초기화까지 3일 12시간이 남은 경우입니다.
+Both views use the same sample reading. It shows 72% of the weekly allowance remaining with 3 days and 12 hours until reset.
 
-- **민트색 바**는 남은 한도입니다. 흰색 세로선은 한 주에서 남은 시간의 비율이며, 초기화가 다가올수록 왼쪽으로 이동합니다.
-- **흰 원 안의 숫자**는 계정에서 사용할 수 있는 초기화 횟수입니다. 횟수가 제공되지 않으면 `?`로 표시합니다.
-- 한도를 확인할 수 없으면 `로그인 필요`, `주간 정보 없음`, `조회 실패` 등 현재 상태를 표시합니다. 초기화 시각만 빠진 경우에는 퍼센트를 유지하고 시간 표시와 세로선을 생략합니다.
+- The **mint bar** shows the remaining allowance. The white line marks the fraction of the week left and moves to the left as the reset approaches.
+- The **number in the white circle** shows available reset credits. A `?` means the count is unavailable.
+- If a reading fails, the widget displays a status such as `로그인 필요` (sign in), `주간 정보 없음` (weekly limit unavailable) or `조회 실패` (read failed). If only the reset time is missing, the percentage stays visible while the countdown and marker disappear.
 
-## 빌드와 실행
-
-Windows x64에서 .NET Framework 4.8 계열과 Visual Studio 2022 Build Tools의 C# 컴파일러를 사용합니다. 실시간 조회에는 현재 Windows 사용자의 Codex 데스크톱 앱과 로그인된 계정이 필요합니다.
-
-저장소 폴더에서 PowerShell로 실행합니다.
+### Build and run
 
 ```powershell
 .\build.ps1 -Test
@@ -24,43 +58,46 @@ Windows x64에서 .NET Framework 4.8 계열과 Visual Studio 2022 Build Tools의
 .\CodexWeeklyWidget.Fold.exe
 ```
 
-첫 줄은 계정이나 화면을 사용하지 않는 오프라인 검사입니다. 두 번째 줄은 저장소 루트에 실행 파일을 만듭니다. 별도 NuGet 패키지를 복원하지 않습니다. 빌드 도구가 다른 경로에 있다면 [build.ps1](build.ps1)의 `$csc` 경로를 확인하세요.
+The first command runs offline without using an account or opening a window. The second builds the executable in the repository root. The last command starts the widget and reads the signed-in account's limits.
 
-| 작업 | 조작 |
+| Action | Control |
 | --- | --- |
-| 접기 | 기본 보기 왼쪽 위의 터미널 아이콘 클릭 |
-| 펼치기 | 축소판 클릭 |
-| 위치 이동 | 위젯을 마우스로 드래그 |
-| 새로고침, 기본 위치로 이동, 종료 | 위젯을 우클릭해 메뉴 선택 |
+| Fold | Click the terminal icon in the upper left. |
+| Expand | Click the folded widget. |
+| Move | Drag the widget. |
+| Refresh, restore the default position or exit | Right-click and select `새로고침`, `기본 위치로 이동` or `종료`. |
 
-실행 파일을 한 번 더 열면 같은 버전의 위젯을 새로고침합니다. PowerShell에서는 `.\CodexWeeklyWidget.Fold.exe --exit`로 종료할 수 있습니다.
+Opening the executable again requests a refresh of the running widget. To stop it from PowerShell, run `.\CodexWeeklyWidget.Fold.exe --exit`.
 
-## 조회 방식과 한계
+### How the original widget reads limits
 
-[Reader.cs](src/Reader.cs)가 설치된 Codex 앱의 `app-server`에 표준 입출력으로 연결해 `account/rateLimits/read`를 요청합니다. [Quota.cs](src/Quota.cs)는 `codex` 한도에서 10,080분인 주간 구간을 선택하고 `100 − usedPercent`와 `resetsAt`을 사용합니다. 사용 가능한 초기화 횟수는 `rateLimitResetCredits.availableCount`에서 읽습니다.
+[Reader.cs](src/Reader.cs) starts the installed Codex app's `app-server` and sends `account/rateLimits/read` over standard input and output. [Quota.cs](src/Quota.cs) selects the 10,080-minute `codex` window, calculates `100 − usedPercent` and reads the reset time from `resetsAt`. The reset credit count comes from `rateLimitResetCredits.availableCount`.
 
-정상 조회 후 2분마다 갱신하며 그 사이에는 PC 시계로 남은 시간을 계산합니다. 초기화 시각이 지나거나 조회한 지 5분이 지난 값은 숨깁니다. 앱의 패키지 경로, 응답 형식, 계정에 제공되는 항목이 달라지면 일부 정보를 표시하지 못할 수 있습니다.
+After a successful reading with a reset time, the widget refreshes every two minutes and uses the PC clock for the countdown between readings. It hides the reading when the reset is due or the data reaches five minutes of age. Changes to the app package path, response format or fields available to the account can affect what the widget displays.
 
-위젯에 비밀번호나 API 키를 입력하지 않습니다. 위젯은 한도만 조회하며 초기화 횟수를 사용하지 않습니다. 자동 시작 등록이나 시스템 보안 설정 변경도 하지 않습니다.
+### Source and optional checks
 
-## 파일과 검사
+The [source](src/) handles quota readings, rendering and Windows controls. The [assets](assets/) include the icon and graphics embedded in the executable. The [tests](tests/) separate the offline `-Test` suite from the following **live account checks**.
 
-- [src/](src/)에 조회, 화면 렌더링, Windows 창 제어 코드가 있습니다. [assets/](assets/)에는 실행 파일에 포함되는 아이콘과 화면 리소스가 있습니다.
-- [tests/](tests/)에서 오프라인 검사와 선택 실행하는 실제 계정 검사를 구분합니다. `.\build.ps1 -Live`는 실제 한도를 콘솔에 출력합니다. `.\build.ps1 -WindowTest`는 테스트 창을 열고 접기, 펼치기, 위치와 새로고침을 점검합니다.
-- `.\build.ps1 -BlackTest`는 검은 배경에서 기본판과 축소판을 비교합니다. 이전 버전과 픽셀을 대조하므로 `..\CodexWeeklyWidget-Resets\CodexWeeklyWidget.Resets.exe`에 v1.3.0의 기준 실행 파일이 있어야 합니다. 이 비교 검사는 일반 빌드와 `-Test`에 포함되지 않습니다.
-- 실제 조회 로그와 `verification/`의 검증 이미지에는 계정 수치가 들어갈 수 있습니다. 원본 PSD, 사용자 캡처, 빌드 결과와 계정 파일은 로컬에서만 관리합니다.
-
-## 버전별 변경점
-
-| Git 태그 | 변경점 |
+| PowerShell command | What it does |
 | --- | --- |
-| [v1.4.0](https://github.com/CreamFrog910/codex-weekly-widget/tree/v1.4.0) | 120 × 32 px 축소판과 접기·펼치기 |
-| [v1.3.0](https://github.com/CreamFrog910/codex-weekly-widget/tree/v1.3.0) | 초기화 횟수 배지 |
-| [v1.2.0](https://github.com/CreamFrog910/codex-weekly-widget/tree/v1.2.0) | 남은 시간을 나타내는 흰색 세로선 |
-| [v1.1.0](https://github.com/CreamFrog910/codex-weekly-widget/tree/v1.1.0) | 테두리와 투명 배경 합성 개선 |
-| [v1.0.0](https://github.com/CreamFrog910/codex-weekly-widget/tree/v1.0.0) | 주간 한도 및 초기화 시간 표시 |
+| `.\build.ps1 -Live` | Prints live quota information to the console. |
+| `.\build.ps1 -WindowTest` | Opens a test window and checks folding, expanding, positioning and refresh. |
+| `.\build.ps1 -BlackTest` | Compares expanded and folded views on black and checks expanded pixels against a verified v1.3.0 build at `..\CodexWeeklyWidget-Resets\CodexWeeklyWidget.Resets.exe`. |
 
-이전 버전은 기존 파일을 덮어쓰지 않고 별도 폴더에 꺼낼 수 있습니다. 다음 예시는 대상 폴더가 아직 없을 때 v1.3.0을 분리해 빌드하는 방법입니다.
+The regular build and `-Test` skip the live checks. `-BlackTest` requires the exact SHA-256 hash specified in [BlackWindow.cs](tests/BlackWindow.cs) and saves comparison images under `verification/`. These images and live console output can contain account usage. Keep them local along with original PSDs, personal screenshots, build outputs and account files.
+
+## Original widget history
+
+| Git tag | Change |
+| --- | --- |
+| [v1.4.0](https://github.com/CreamFrog910/codex-weekly-widget/tree/v1.4.0) | Fold and expand, with a 120 × 32 px compact view |
+| [v1.3.0](https://github.com/CreamFrog910/codex-weekly-widget/tree/v1.3.0) | Reset credit badge |
+| [v1.2.0](https://github.com/CreamFrog910/codex-weekly-widget/tree/v1.2.0) | White marker for remaining time |
+| [v1.1.0](https://github.com/CreamFrog910/codex-weekly-widget/tree/v1.1.0) | Smoother borders and transparent background compositing |
+| [v1.0.0](https://github.com/CreamFrog910/codex-weekly-widget/tree/v1.0.0) | Weekly quota and time until reset |
+
+To build v1.3.0 alongside your current files, use a Git checkout with the tag available and a destination folder that does not yet exist.
 
 ```powershell
 git worktree add --detach ..\CodexWeeklyWidget-Resets v1.3.0
